@@ -1,0 +1,9 @@
+{
+  "appId": "com.kotanusa.game",
+  "appName": "Revolvee",
+  "webDir": "www",
+  "backgroundColor": "#07080b",
+  "android": {
+    "allowMixedContent": false
+  }
+}
