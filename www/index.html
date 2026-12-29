@@ -4975,6 +4975,22 @@ let photo = false; /* uji 25: mode foto */
 /* uji 14: sprite digambar GPU. Semua sprite masuk lembar atlas 2048 (maks 8), lalu digambar sekaligus di kanvas tanah. */
 const SG = { pref: true, on: false, used: false, gl: null, pages: [], map: new Map(), v: new Float32Array(14 * 8192), n: 0, ov: false, ovPrev: true, hid: false, box: [], calls: 0, fail: '' };
 try { SG.pref = localStorage.getItem('kotaNusa.sgl') !== '0'; } catch (e) {}
+SG.lod = true; try { SG.lod = localStorage.getItem('kotaNusa.lod') !== '0'; } catch (e) {}
+SG.setLod = function (v) { this.lod = !!v; try { localStorage.setItem('kotaNusa.lod', v ? '1' : '0'); } catch (e) {} };
+/* salinan kecil dibuat per sprite (bukan generateMipmap selembar 2048) agar unggah saat menggeser tidak tersendat.
+   Blok w x h berkelipatan 4, sprite di (4,4), jadi pinggir kosong tetap memisahkan sprite di kedua salinan */
+SG.mips = function (gl, src, bx, by, w, h) {
+  let prev = null;
+  for (let L = 1; L <= 2; L++) {
+    const cs = this.mipCv || (this.mipCv = [document.createElement('canvas'), document.createElement('canvas')]), m = cs[L - 1];
+    m.width = w >> L; m.height = h >> L;
+    const g = m.getContext('2d', { willReadFrequently: true }); g.imageSmoothingEnabled = true;
+    if (prev) g.drawImage(prev, 0, 0, prev.width, prev.height, 0, 0, m.width, m.height);
+    else g.drawImage(src, 0, 0, src.width, src.height, 4 / 2, 4 / 2, src.width / 2, src.height / 2);
+    gl.texSubImage2D(gl.TEXTURE_2D, L, bx >> L, by >> L, gl.RGBA, gl.UNSIGNED_BYTE, m);
+    prev = m;
+  }
+};
 SG.set = function (v) { this.pref = !!v; try { localStorage.setItem('kotaNusa.sgl', v ? '1' : '0'); } catch (e) {} };
 SG.init = function (gl) {
   const sh = (t, src) => { const o = gl.createShader(t); gl.shaderSource(o, src); gl.compileShader(o); if (!gl.getShaderParameter(o, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(o)); return o; };
@@ -5008,7 +5024,7 @@ SG.trim = function (c, smooth) {
 SG.place = function (c, smooth) {
   const gl = this.gl, S = 2048, t = this.trim(c, smooth);
   if (!t) { const e = { empty: true }; this.map.set(c, e); return e; }
-  const [ox, oy, tw, th] = t, w = tw + 2, h = th + 2;
+  const [ox, oy, tw, th] = t, w = (tw + 11) & ~3, h = (th + 11) & ~3;
   if (w > S || h > S) return null;
   let src = c;
   if (tw !== c.width || th !== c.height) {
@@ -5021,7 +5037,8 @@ SG.place = function (c, smooth) {
       if (!P) {
         P = this.pages[k] = { t: gl.createTexture(), smooth, sh: [], y: 0 };
         gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, P.t);
-        gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, S, S, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        for (let L = 0; L <= 2; L++) gl.texImage2D(gl.TEXTURE_2D, L, gl.RGBA, S >> L, S >> L, 0, gl.RGBA, gl.UNSIGNED_BYTE, null);
+        gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAX_LEVEL, 2);
         const f = smooth ? gl.LINEAR : gl.NEAREST;
         for (const [n, v] of [[gl.TEXTURE_MIN_FILTER, f], [gl.TEXTURE_MAG_FILTER, f], [gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE], [gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE]]) gl.texParameteri(gl.TEXTURE_2D, n, v);
       }
@@ -5029,11 +5046,12 @@ SG.place = function (c, smooth) {
       let r = P.sh.find(r => h <= r.h && h > r.h * .75 && r.x + w <= S);
       if (!r && P.y + h <= S) { r = { x: 0, y: P.y, h }; P.sh.push(r); P.y += h; }
       if (!r) continue;
-      const e = { k, x: r.x + 1, y: r.y + 1, w: tw, h: th, ox, oy, cw: c.width, ch: c.height }; r.x += w;
+      const e = { k, x: r.x + 4, y: r.y + 4, w: tw, h: th, ox, oy, cw: c.width, ch: c.height }, bx = r.x, by = r.y; r.x += w;
       gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, P.t);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
       LOG.up++;
       gl.texSubImage2D(gl.TEXTURE_2D, 0, e.x, e.y, gl.RGBA, gl.UNSIGNED_BYTE, src);
+      this.mips(gl, src, bx, by, w, h);
       gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
       gl.activeTexture(gl.TEXTURE0);
       this.map.set(c, e); return e;
@@ -5070,7 +5088,11 @@ SG.flush = function () {
   const gl = this.gl; if (!this.n) return;
   const dep = gl.isEnabled(gl.DEPTH_TEST), n = this.n;
   gl.bindFramebuffer(gl.FRAMEBUFFER, null); gl.viewport(0, 0, GLR.cvs.width, GLR.cvs.height);
-  this.pages.forEach((P, k) => { gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, P.t); });
+  const lod = this.lod && PT.skip !== 'jauhTanpa';
+  this.pages.forEach((P, k) => {
+    gl.activeTexture(gl.TEXTURE0 + k); gl.bindTexture(gl.TEXTURE_2D, P.t);
+    if (P.lod !== lod) { P.lod = lod; gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, P.smooth ? (lod ? gl.LINEAR_MIPMAP_NEAREST : gl.LINEAR) : (lod ? gl.NEAREST_MIPMAP_NEAREST : gl.NEAREST)); }
+  });
   if (SITE.gl === gl) { gl.activeTexture(gl.TEXTURE7); gl.bindTexture(gl.TEXTURE_2D, SITE.t); }
   gl.activeTexture(gl.TEXTURE0);
   gl.bindVertexArray(this.vao); gl.bindBuffer(gl.ARRAY_BUFFER, this.vb);
@@ -5625,19 +5647,34 @@ function sunSprite(H, st, big) {
   g.fillStyle = '#0a1234'; g.beginPath(); hull.forEach(([x, y], n) => g[n ? 'lineTo' : 'moveTo'](x - x0, y - y0)); g.closePath(); g.fill();
   o = { c, x0, y0, w, h }; sunCv.set(key, o); return o;
 }
+/* uji 35: bayangan digambar sebelum bangunan; bila semua petak yang dijatuhinya berisi bangunan setinggi tanah yang sama, hasilnya tertutup */
+function sunHidden(x, y, st, H, big) {
+  const k = big || 1, hw = TW * .38 * k, hh = hw / 2, f = st / 12, ox = f * 1.05 * H, oy = (.22 + .16 * Math.abs(f)) * H;
+  const x0 = x, y0 = y, z = hgt[y * N + x], m = (k - 1) / 2;
+  for (let n = 1; n <= 4; n++) for (let c = 0; c < 5; c++) {
+    const sx = ox * n / 4 + (c === 0 ? -hw : c === 2 ? hw : 0), sy = oy * n / 4 + (c === 1 ? -hh : c === 3 ? hh : 0);
+    const u = Math.round(x0 + m + (sx / 32 + sy / 16) / 2), v = Math.round(y0 + m + (sy / 16 - sx / 32) / 2);
+    if (u < 0 || v < 0 || u >= N || v >= N) return false;
+    const i = v * N + u, t = type[i];
+    if (hgt[i] !== z || fire[i] || !(t === T_B || (t >= T_R && t <= T_I && lvl[i] && !consAt.has(mgA(i))))) return false;
+  }
+  return true;
+}
 function drawSunShadows(x0, x1, y0, y1, cxL, cxR, cyT, cyB) {
   const day = PT.on ? PT.dayF : .5 + .5 * Math.cos(tms * TAU / DAY_CYCLE), al = clamp((day - .45) / .3, 0, 1) * (1 - .75 * rainF) * .42;
   if (al < .02) return;
   const p = (tms / DAY_CYCLE) % 1, st = Math.round(clamp((p < .5 ? p : p - 1) / .22, -1, 1) * 12);
   for (let y = y0; y <= y1; y++) for (let x = x0; x <= x1; x++) {
-    const i = y * N + x, t = type[i]; let sp = null, cx, cy, big = false;
-    if (t >= T_R && t <= T_I) { const m = mg[i], n = m >> 4; if (!lvl[i] || consAt.has(mgA(i)) || (m && ((m & 3) !== n - 1 || ((m >> 2) & 3) !== n - 1))) continue; big = n || false; const a = mgA(i), ax = a % N, ay = (a / N) | 0; cx = pxOf(ax, ay); cy = pyH(ax, ay) + TH / 2 + ((n || 1) - 1) * TH / 2; }
-    else if (t === T_B) { const o = org[i], b = BLD[bid[i]]; if (o < 0 || !b) continue; const ox = o % N, oy = (o / N) | 0; if (x !== ox + b.w - 1 || y !== oy + b.h - 1) continue; big = b.w === 2 ? 2 : false; cx = pxOf(big ? ox + 1 : x, big ? oy + 1 : y); cy = pyOf(big ? ox + 1 : x, big ? oy + 1 : y) - hgt[i] * HU + TH / 2; }
+    const i = y * N + x, t = type[i]; let sp = null, cx, cy, big = false, bx = x, by = y;
+    if (t >= T_R && t <= T_I) { const m = mg[i], n = m >> 4; if (!lvl[i] || consAt.has(mgA(i)) || (m && ((m & 3) !== n - 1 || ((m >> 2) & 3) !== n - 1))) continue; big = n || false; const a = mgA(i), ax = a % N, ay = (a / N) | 0; bx = ax; by = ay; cx = pxOf(ax, ay); cy = pyH(ax, ay) + TH / 2 + ((n || 1) - 1) * TH / 2; }
+    else if (t === T_B) { const o = org[i], b = BLD[bid[i]]; if (o < 0 || !b) continue; const ox = o % N, oy = (o / N) | 0; if (x !== ox + b.w - 1 || y !== oy + b.h - 1) continue; big = b.w === 2 ? 2 : false; bx = ox; by = oy; cx = pxOf(big ? ox + 1 : x, big ? oy + 1 : y); cy = pyOf(big ? ox + 1 : x, big ? oy + 1 : y) - hgt[i] * HU + TH / 2; }
     else continue;
     if (cx < cxL - 120 || cx > cxR + 120 || cy < cyT - 110 || cy > cyB + 60 + hgt[i] * HU) continue;
     sp = t === T_B ? bldSprite(bid[i], vr[org[i]]) : mg[i] ? bigSprite(t, lvl[i], vr[mgA(i)]) : zoneSprite(t, lvl[i], vr[i]);
     if (sp === EMPTY_SP || !(sp.tall > 14)) continue;
-    const q = sunSprite(Math.round(sp.tall * .85 / 8) * 8, st, big);
+    const H = Math.round(sp.tall * .85 / 8) * 8;
+    if (!PT.noCull && sunHidden(bx, by, st, H, big)) continue;
+    const q = sunSprite(H, st, big);
     SG.img(q.c, bK * (cx + q.x0 - cam.x) + offX, bK * (cy + q.y0 - cam.y) + offY, q.w * bK, q.h * bK, al, 0, true);
   }
 }
@@ -6722,7 +6759,7 @@ PT.box = function (css, html) {
   const e = document.createElement('div'); e.id = 'ptest'; e.style.cssText = 'position:absolute;inset:0;z-index:90;display:flex;flex-direction:column;align-items:center;font:600 13px/1.45 system-ui,sans-serif;color:#eafff4;' + css;
   e.innerHTML = html; $('app').appendChild(e); this.el = e; return e;
 };
-const PT_LAYERS = { '': 'lengkap', air: 'tanpa air', objek: 'tanpa bangunan & pohon', efek: 'tanpa efek layar', res: 'resolusi 75%', tepi: 'bayangan tepi cara lama', hujan: 'hujan', hujanL: 'hujan cara lama', proyek: '12 proyek dibangun', proyekL: '12 proyek cara lama' };
+const PT_LAYERS = { '': 'lengkap', air: 'tanpa air', objek: 'tanpa bangunan & pohon', efek: 'tanpa efek layar', res: 'resolusi 75%', matahari: 'tanpa bayangan matahari', angin: 'tanpa angin', awan: 'tanpa awan', tepi: 'tanpa bayangan tepi', hujan: 'hujan', proyek: '12 proyek dibangun', jauh: 'zoom jauh 0,36 · LOD', jauhTanpa: 'zoom jauh 0,36 · tanpa LOD', ulang: 'lengkap (diulang di akhir)' };
 const LOG = { up: 0, mesh: 0, bake: 0, seen: [0, 0, 0], sum: null, lt: 0, ltSeen: 0, po: null, raw: 0 };
 try { LOG.po = new PerformanceObserver(l => { for (const e of l.getEntries()) LOG.lt += e.duration; }); LOG.po.observe({ entryTypes: ['longtask'] }); } catch (e) { LOG.po = null; }
 PT.start = function (layers) {
@@ -6736,7 +6773,7 @@ PT.start = function (layers) {
   if (GLR.on) this.steps.splice(3, 0, { c: true, m: 'zoom', g: null, z: false });
   /* malam: cahaya digabung vs satu-satu, dengan cache tanah hidup */
   for (const m of ['diam', 'geser']) for (const g of [true, false]) this.steps.push({ c: GLR.on ? true : null, m, g });
-  if (layers) this.steps = Object.keys(PT_LAYERS).filter(s => GLR.on || !['air', 'tepi', 'hujanL', 'proyekL'].includes(s)).map(s => ({ c: GLR.on ? true : null, m: 'geser', g: null, layer: s }));
+  if (layers) this.steps = Object.keys(PT_LAYERS).filter(s => GLR.on || !['air', 'matahari', 'tepi', 'jauh', 'jauhTanpa'].includes(s)).map(s => ({ c: GLR.on ? true : null, m: 'geser', g: null, layer: s }));
   this.save.rain = rainF; this.res = []; this.i = 0; this.on = true; this.arm();
   const e = this.box('justify-content:flex-start;padding-top:64px;', '<div style="background:rgba(6,14,18,.85);padding:8px 14px;border-radius:12px;text-align:center"><div id="ptMsg"></div><button id="ptStop" style="margin-top:6px;font:700 13px system-ui;padding:6px 16px;border-radius:8px;border:0;background:#e8f6ee;color:#10231a">Batal</button></div>');
   e.querySelector('#ptStop').addEventListener('click', () => PT.end(true));
@@ -6746,10 +6783,11 @@ PT.arm = function () {
   const st = this.steps[this.i];
   cam.x = this.base.x; cam.y = this.base.y; cam.z = this.base.z; zTarget = null;
   if (st.c !== null) { GLR.cacheOn = st.c; GLR.invalidate(); }
+  if ((st.layer || '').startsWith('jauh')) { cam.z = snapZ(zOfS(ZLEV[0])); clampCam(); }
   this.dayF = st.g === null ? 1 : 0; glowBake = st.g === null ? this.save.glow : st.g;
   GLR.zoomLite = st.z === false ? false : true; this.skip = st.layer || null;
   const L = st.layer || '';
-  this.old = { vg: L === 'tepi', rain: L === 'hujanL', cons: L === 'proyekL' };
+  this.old = { vg: false, rain: L === 'hujanL', cons: L === 'proyekL' };
   this.rain = rainF = L.startsWith('hujan') ? 1 : 0; this.sites(L.startsWith('proyek'));
   const q = st.layer === 'res' ? .75 : 1; if (qScale !== q) { qScale = q; resize(); }
   this.t0 = null; this.ms = []; this.cpu = 0; this.redraw = 0; this.next = 0;
@@ -6782,8 +6820,8 @@ PT.tick = function (now) {
   { const now3 = [LOG.up, LOG.mesh, LOG.bake], d = now3.map((v, i) => v - LOG.seen[i]); LOG.seen = now3;
     if (LOG.po) for (const e of LOG.po.takeRecords()) LOG.lt += e.duration;
     const jsDt = LOG.lt - LOG.ltSeen; LOG.ltSeen = LOG.lt;
-    if (el > this.warm && ms > 100 && jsDt > ms * .5) LOG.sum.js++;
-    if (el > this.warm && ms > 100) { const g = LOG.sum, c = LOG.raw > 50; g.n++; g.max = Math.max(g.max, ms); if (c) g.cpu++; if (d[0]) g.up++; if (d[1]) g.mesh++; if (d[2]) g.bake++; if (!c && !d[0] && !d[1] && !d[2]) g.none++; } }
+    if (el > this.warm && st.c !== false && ms > 100 && jsDt > ms * .5) LOG.sum.js++;
+    if (el > this.warm && st.c !== false && ms > 100) { const g = LOG.sum, c = LOG.raw > 50; g.n++; g.max = Math.max(g.max, ms); if (c) g.cpu++; if (d[0]) g.up++; if (d[1]) g.mesh++; if (d[2]) g.bake++; if (!c && !d[0] && !d[1] && !d[2]) g.none++; } }
   if (el > this.warm + this.secs) {
     this.res.push(this.stats(st));
     if (++this.i >= this.steps.length) { this.end(false); return; }
@@ -6803,12 +6841,12 @@ PT.stats = function (st) {
 PT.info = function () {
   let gpu = '';
   try { if (GLR.gl) { const x = GLR.gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(GLR.gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : GLR.gl.RENDERER)); } } catch (e) {}
-  return 'uji 34 · ' + (this.demo ? 'Kota ramai · ' : 'Kotaku · ') + 'Sprite ' + (SG.pref && GLR.on ? 'GPU' : 'Lama') + ' · ' + (GLR.on ? 'WebGL2 ' + ['', 'Rendah', 'Sedang', 'Tinggi'][GLR.pref] : 'Klasik') + ' · ' + cv.width + 'x' + cv.height + ' · peta ' + N + ' · zoom ' + (this.base.z * dpr / SSA).toFixed(2) + (gpu ? ' · ' + gpu : '');
+  return 'uji 36 · ' + (this.demo ? 'Kota ramai · ' : 'Kotaku · ') + 'Sprite ' + (SG.pref && GLR.on ? 'GPU' : 'Lama') + ' · ' + (GLR.on ? 'WebGL2 ' + ['', 'Rendah', 'Sedang', 'Tinggi'][GLR.pref] : 'Klasik') + ' · ' + cv.width + 'x' + cv.height + ' · peta ' + N + ' · zoom ' + (this.base.z * dpr / SSA).toFixed(2) + (gpu ? ' · ' + gpu : '');
 };
 PT.end = function (cancel) {
   if (!this.on) return;
   this.on = false;
-  const s = this.save, g = LOG.sum, info = this.info() + ' · Jeda >100 ms: ' + g.n + ' (terlama ' + g.max.toFixed(0) + ' ms; CPU berat ' + g.cpu + ', unggah sprite ' + g.up + ', susun medan ' + g.mesh + ', gambar ulang tanah ' + g.bake + ', tanpa sebab tercatat ' + g.none + (LOG.po ? ', di antaranya JS sibuk ' + g.js : '') + ')';
+  const s = this.save, g = LOG.sum, info = this.info() + ' · Jeda >100 ms (skenario normal): ' + g.n + ' (terlama ' + g.max.toFixed(0) + ' ms; CPU berat ' + g.cpu + ', unggah sprite ' + g.up + ', susun medan ' + g.mesh + ', gambar ulang tanah ' + g.bake + ', tanpa sebab tercatat ' + g.none + (LOG.po ? ', di antaranya JS sibuk ' + g.js : '') + ')';
   this.old = {}; this.rain = 0; rainF = s.rain; this.sites(false); GLR.cacheOn = s.cache; glowBake = s.glow; GLR.zoomLite = s.zl; this.skip = null; GLR.invalidate(); S.speed = s.speed; qScale = s.q; resize(); cam.x = s.x; cam.y = s.y; cam.z = s.z; zTarget = null; clampCam();
   AR.acc = 0; AR.n = 0;
   if (cancel) { if (this.el) this.el.remove(); this.el = null; toast('Uji performa dibatalkan', ''); this.leave(); return; }
@@ -6831,7 +6869,7 @@ function render(now, runSim) {
   if (GLR.on) { GLR.frame(); if (!SG.pref || SG.ovPrev) ctx.clearRect(0, 0, cv.width, cv.height); } else { ctx.fillStyle = window.__bg || '#19606b'; ctx.fillRect(0, 0, cv.width, cv.height); }
   SG.begin(); if (!SG.on) SG.ov = true;
 
-  const windOn = SG.on && fxq() >= 2 && bK >= .9 && PT.skip !== 'efek', windAmp = (2.6 + 2.2 * rainF) * bK;
+  const windOn = SG.on && fxq() >= 2 && bK >= .9 && PT.skip !== 'efek' && PT.skip !== 'angin', windAmp = (2.6 + 2.2 * rainF) * bK;
   const c1 = screenToTileFlat(0, 0), c2 = screenToTileFlat(vw, 0), c3 = screenToTileFlat(0, vh), c4 = screenToTileFlat(vw, vh);
   /* saat layar muat aktif area digambar lebih lebar (margin 5 petak) supaya semua petak di sekitar layar sudah jadi saat layar dibuka */
   const pad = LD.active ? 5 : 0;
@@ -6867,7 +6905,7 @@ function render(now, runSim) {
   lightsQ.length = 0; glowQ.length = 0; reflQ.clear();
   if (sunOn() !== sunWas) { sunWas = !sunWas; zsM.length = 0; bsM.length = 0; }
   /* uji 28: semua bayangan digambar lebih dulu, jadi hanya jatuh ke tanah dan jalan, tidak menimpa bangunan */
-  if (SG.on && fxq() >= 3 && PT.skip !== 'efek' && PT.skip !== 'objek') drawSunShadows(x0, x1, y0, y1, cxL, cxR, cyT, cyB);
+  if (SG.on && fxq() >= 3 && PT.skip !== 'efek' && PT.skip !== 'objek' && PT.skip !== 'matahari') drawSunShadows(x0, x1, y0, y1, cxL, cxR, cyT, cyB);
   const night = nightF > .12, shine = night && SG.used && PT.skip !== 'efek' && fxq() >= 2, reflect = shine && fxq() >= 3;
   const sMin = x0 + y0, sMax = x1 + y1;
   for (let s = sMin; s <= sMax && PT.skip !== 'objek'; s++) {
@@ -6956,7 +6994,7 @@ function render(now, runSim) {
   SG.on = false;
   setW();
   /* bayangan awan yang melintas pelan */
-  const clouds = nightF < .6 && PT.skip !== 'efek' && fxq() >= 2;
+  const clouds = nightF < .6 && PT.skip !== 'efek' && PT.skip !== 'awan' && fxq() >= 2;
   if (clouds && SG.used) {
     const span = N * TW, spy = N * TH, cc = cloudCanvas();
     for (const [a, b, sz] of CLOUDS) {
@@ -7037,9 +7075,9 @@ function render(now, runSim) {
   if (PT.skip !== 'efek') drawRain(wdt);
   if (SG.used) SG.flush();
   /* uji 19: bayangan tepi oleh GPU game; lapisan CSS hanya untuk mode Klasik/Sprite lama. Lapisan 2D disembunyikan bila kosong */
-  const vgGPU = SG.used && PT.skip !== 'efek' && !PT.old.vg;
+  const vgGPU = SG.used && PT.skip !== 'efek' && PT.skip !== 'tepi' && !PT.old.vg;
   if (vgGPU) SG.vignette();
-  setVignette(PT.skip !== 'efek' && !vgGPU);
+  setVignette(PT.skip !== 'efek' && PT.skip !== 'tepi' && !vgGPU);
   const hide = SG.used && !SG.ov;
   if (hide !== SG.hid) { SG.hid = hide; cv.style.opacity = hide ? '0' : ''; }
   render.dayF = dayF;
@@ -8098,6 +8136,7 @@ function menuSet(b) {
   seg('Sprite GPU', [['1', 'Baru'], ['0', 'Lama']], SG.pref ? '1' : '0', v => SG.set(v === '1'));
   seg('Cahaya malam', [['1', 'Ringan'], ['0', 'Lama']], (glowBake ?? !(SG.pref && GLR.on)) ? '1' : '0', v => setGlowBake(v === '1'));
   seg('Batas fps', [['0', 'Bebas'], ['45', '45'], ['30', '30']], String(FCAP), v => setCap(+v));
+  seg('LOD zoom jauh', [['1', 'Nyala'], ['0', 'Mati']], SG.lod ? '1' : '0', v => SG.setLod(v === '1'));
   seg('Jaga fps saat HP panas', [['1', 'Nyala'], ['0', 'Mati']], String(HEAT), v => setHeat(+v));
   seg('Info performa', [['0', 'Mati'], ['1', 'Hidup']], PERF.on ? '1' : '0', v => perfSet(v === '1'));
   seg('Dunia uji', [['1', 'Kota ramai'], ['0', 'Kotaku']], PT.ramai ? '1' : '0', v => PT.setWorld(v === '1'));
