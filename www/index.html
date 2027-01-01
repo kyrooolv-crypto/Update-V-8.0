@@ -626,6 +626,8 @@ body:not(.busmode) #busBar{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52
 .bstops{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}
 .bstops button{display:flex;justify-content:space-between;gap:6px;align-items:center;min-height:38px;padding:4px 10px;border-radius:10px;border:1px solid rgba(128,140,155,.35);background:transparent;color:inherit;text-align:left;font-size:calc(12.5px*var(--ts))}
 .bstops small{opacity:.65;white-space:nowrap}
+#mBody>section.card{grid-column:1/-1}
+.bsell{display:flex;gap:6px;flex:none}
 </style>
 </head><body>
 <div id="app">
@@ -775,7 +777,8 @@ const BLD = [null,
   { k: 'pltd', n: 'PLTD Diesel', w: 1, h: 1, cost: 700, up: 12, unlock: 0, power: 40, poll: 3, pr: 3, info: 'Listrik 40 MW, sedikit polusi' },
   { k: 'pltu', n: 'PLTU Batu Bara', w: 2, h: 2, cost: 4200, up: 70, unlock: 400, power: 420, poll: 9, pr: 7, info: 'Listrik 420 MW, polusi tinggi' },
   { k: 'plts', n: 'PLTS Surya', w: 2, h: 2, cost: 3200, up: 14, unlock: 600, power: 160, info: 'Listrik 160 MW, bersih' },
-  { k: 'air', n: 'Menara Air', w: 1, h: 1, cost: 1200, up: 10, unlock: 120, water: 260, info: 'Pasokan air bersih 260 unit' }
+  { k: 'air', n: 'Menara Air', w: 1, h: 1, cost: 1200, up: 10, unlock: 120, water: 260, info: 'Pasokan air bersih 260 unit' },
+  { k: 'terminal', n: 'Terminal Bus', w: 2, h: 2, cost: 1200, up: 15, unlock: 0, info: 'Pusat pengaturan bus: halte, rute, armada, peta' }
 ];
 const TOOLS = {
   hand: { id: 'hand', mode: 'hand', n: 'Geser' },
@@ -787,7 +790,7 @@ const TOOLS = {
   bulldoze: { id: 'bulldoze', n: 'Bongkar', mode: 'paint', cost: 3, unlock: 0, info: 'Seret untuk membongkar' }
 };
 BLD.forEach((b, i) => { if (b) { b.id = i; TOOLS['b' + i] = { id: 'b' + i, n: b.n, mode: 'place', bld: i, cost: b.cost, unlock: b.unlock, info: b.info }; } });
-const CATS = { road: ['road', 'road2'], zona: ['zr', 'zc', 'zi'], layanan: ['b1', 'b2', 'b3', 'b4', 'b5'], utilitas: ['b6', 'b7', 'b8', 'b9'] };
+const CATS = { road: ['road', 'road2', 'b10'], zona: ['zr', 'zc', 'zi'], layanan: ['b1', 'b2', 'b3', 'b4', 'b5'], utilitas: ['b6', 'b7', 'b8', 'b9'] };
 const ZONE_NAME = { [T_R]: 'Hunian', [T_C]: 'Dagang', [T_I]: 'Industri' };
 
 let type = new Uint8Array(NN), lvl = new Uint8Array(NN), bid = new Uint8Array(NN), vr = new Uint8Array(NN);
@@ -841,7 +844,7 @@ const LOAN_RATE = .015, LOAN_TERM = 24;
 const D = {
   pop: 0, Rcap: 0, Ccap: 0, Icap: 0, jobsC: 0, jobsI: 0, jobs: 0, labor: 0, unemp: 0, powS: 0, powD: 0, watS: 0, watD: 0,
   powF: 1, powerOk: true, waterOk: true, demand: [0, 0, 0], income: [0, 0, 0], upRoad: 0, upSvc: 0, upUtil: 0, upkeep: 0, net: 0,
-  cnt: { road: 0, zr: 0, zc: 0, zi: 0, plant: 0, bld: new Array(10).fill(0), builtR: 0, builtC: 0, builtI: 0 },
+  cnt: { road: 0, zr: 0, zc: 0, zi: 0, plant: 0, bld: new Array(BLD.length).fill(0), builtR: 0, builtC: 0, builtI: 0 },
   upPol: 0, loanMonthly: 0, debt: 0,
   jam: 0, traf: 0, jamTiles: 0, covAvg: { police: 0, fire: 0, health: 0, school: 0, park: 0 }, pollAvg: 0, lvAvg: 50, fires: 0, targetHappy: .6, happyParts: {}
 };
@@ -3565,7 +3568,47 @@ function i3Otomotif(v) {
 }
 const IND3 = [i3Elektronik, i3Baja, i3Kimia, i3Otomotif];
 const ASAP3 = [[], [[-.3, -.4, 54], [-.08, -.4, 48]], [[-.38, .08, 56]], [[.44, -.4, 46]]];
-const VARB = { polisi: [polPos, polSek, polKantor], pemadam: [damkarGarasi, damkarModern, damkarMenara], klinik: [klinikTeal, klinikPuskesmas, klinikModern], sekolah: [sekolahSD, sekolahSMP, sekolahSMA], taman: [tamanAir, tamanMain, tamanKolam, tamanLapangan], pltd: [pltdGudang, pltdGenset, pltdBata], pltu: [pltuBoiler, pltuPendingin], plts: [pltsPetak, pltsBaris], air: [airBola, airTabung, airBeton] };
+/* ===== Terminal Bus 2x2: gedung tunggu, menara jam, tiga peron beratap, bus parkir ===== */
+function busParkir(m, x, y, col) {
+  for (const v of [-.11, .08]) for (const u of [-.066, .046]) m.box(x + u, y + v, .7, x + u + .02, y + v + .045, 3.6, '#22262a');
+  m.box(x - .058, y - .16, 2.4, x + .058, y + .16, 11, col, { cast: true });
+  m.face('r', x + .061, y - .14, y + .13, 6, 9.4, '#2f4556', { lt: 1.8 });
+  m.face('l', y + .163, x - .046, x + .046, 5.4, 10, '#2f4556', { lt: 1.8 });
+  m.box(x - .048, y - .13, 11, x + .048, y + .09, 12, '#eef1f3');
+}
+function terminalBus(v) {
+  const m = M3(); m.max = 2; bigLot(m, 2, '#8b8f94');
+  const A = v & 1 ? '#d9772b' : '#1f8f8a', A2 = v & 1 ? '#b45f1d' : '#17706c', W = '#eef0ee';
+  hamparan(m, -.95, -.96, .95, -.44, .9, '#c9cbc4');
+  /* gedung tunggu */
+  m.box(-.9, -.9, .7, .44, -.56, 20, W, { cast: true });
+  m.box(-.93, -.93, 20, .47, -.53, 23, A, { cast: true }); m.flat(-.93, -.93, .47, -.53, 23, A2, '#9aa3a9');
+  for (let x = -.82; x < .3; x += .28) m.box(x, -.82, 23, x + .14, -.68, 25.4, '#cfe4ee');
+  deretJendela(m, 'l', -.56, -.86, .4, 4, 15, 9, {});
+  deretJendela(m, 'r', .44, -.88, -.6, 6, 15, 2, {});
+  /* menara jam */
+  m.box(.58, -.9, .7, .82, -.66, 42, W, { cast: true });
+  m.face('l', -.66, .63, .77, 27, 38, '#fdfdf8', { lt: 2.4 }); m.face('r', .82, -.85, -.71, 27, 38, '#fdfdf8', { lt: 2.4 });
+  m.face('l', -.652, .695, .707, 32, 37, '#2b3138'); m.face('l', -.652, .7, .75, 31.6, 32.8, '#2b3138');
+  hip(m, .58, -.9, .82, -.66, 42, 10, A, A2);
+  /* tiga peron beratap, bus di sela-selanya */
+  for (const x of [-.68, -.2, .28]) {
+    m.box(x - .07, -.34, .7, x + .07, .68, 2.2, '#d9d6cc', { cast: true });
+    for (const y of [-.3, .16, .62]) m.box(x - .012, y, 2.2, x + .012, y + .024, 15, '#59636d');
+    m.box(x - .1, -.36, 15, x + .1, .7, 17, A, { cast: true }); m.flat(x - .1, -.36, x + .1, .7, 17, W, A2);
+    for (const y of [-.16, .34]) m.box(x + .03, y, 2.2, x + .055, y + .12, 4.6, '#a8743f');
+  }
+  for (const [x, y, c] of [[-.44, -.12, '#d9574e'], [-.44, .42, '#2f80ed'], [.04, .2, '#f2b31c'], [.52, -.16, '#27ae60'], [.52, .36, '#2f80ed']]) busParkir(m, x, y, c);
+  /* marka, pos jaga, pagar, pohon */
+  for (const x of [-.54, -.34, -.06, .14, .42, .62]) hamparan(m, x, -.34, x + .012, .66, 1, '#f4f1e8');
+  for (let x = -.9; x < .9; x += .14) hamparan(m, x, .8, x + .08, .815, 1, '#f2c14e');
+  m.box(.72, .5, .7, .9, .7, 11, W, { cast: true }); m.box(.7, .48, 11, .92, .72, 13, A); m.win('l', .7, .75, .87, 3, 9, {});
+  for (const y of [-.3, -.04, .22]) m.tree(.82, y, .07, '#3f8a4a');
+  for (const x of [-.86, -.58, .6, .86]) m.tree(x, .9, .06, '#4d9a4f');
+  return m;
+}
+const terminalB = () => terminalBus(0), terminalC = () => terminalBus(1);
+const VARB = { terminal: [terminalB, terminalC], polisi: [polPos, polSek, polKantor], pemadam: [damkarGarasi, damkarModern, damkarMenara], klinik: [klinikTeal, klinikPuskesmas, klinikModern], sekolah: [sekolahSD, sekolahSMP, sekolahSMA], taman: [tamanAir, tamanMain, tamanKolam, tamanLapangan], pltd: [pltdGudang, pltdGenset, pltdBata], pltu: [pltuBoiler, pltuPendingin], plts: [pltsPetak, pltsBaris], air: [airBola, airTabung, airBeton] };
 const ASAPB = { pltd: [[[.24, -.26, 42]], [[-.26, -.29, 32], [-.26, -.01, 32]], [[.34, -.32, 50]]], pltu: [[[-.56, -.72, 94], [-.18, -.72, 86]], [[-.56, -.56, 66], [.16, -.62, 66], [.72, -.24, 80]]] };
 /* ---------- uji 34: Dagang tingkat 2, empat model baru pengganti gambar lama berpapan ---------- */
 function tokoSayap(v) {
@@ -3778,7 +3821,7 @@ const DRAWERS = {
   R1: [1, 48, drawM3R1b, 1], R2: [1, 56, campur(drawR2, { 0: rumahKopel, 2: rusunTeras, 4: rumahHalaman, 6: townhouseModern, 1: clusterModel, 3: rusunLimasan, 5: rumahMewah, 7: clusterModel }), 2], R3: [1, 88, drawM3R3b, 1], C1: [1, 48, drawM3C1, 1], C2: [1, 64, (g, ax, ay, v, lt) => m3render(g, ax, ay, (TOKO_L2[v] || [rukoModel, gonjongModel, hotelModel, bankModel][v >> 1])(v), lt), 2], C3: [1, 110, campur(drawC3, { 0: kantorFin, 2: kantorSudutBulat, 4: toserbaKubah, 6: kantorUndak, 1: kantorSerong, 3: hotelTinggiModel, 5: bioskopModel, 7: kantorBataModel }), 2],
   I1: [1, 52, (g, ax, ay, v, lt) => m3render(g, ax, ay, IND1[v](v), lt), 1], I2: [1, 80, (g, ax, ay, v, lt) => m3render(g, ax, ay, IND2[v](v), lt), 1], I3: [1, 74, (g, ax, ay, v, lt) => m3render(g, ax, ay, IND3[v % 4](v), lt), 1]
 };
-const BH = { polisi: 72, pemadam: 80, klinik: 68, sekolah: 68, taman: 58, pltd: 64, pltu: 112, plts: 40, air: 82 };
+const BH = { terminal: 66, polisi: 72, pemadam: 80, klinik: 68, sekolah: 68, taman: 58, pltd: 64, pltu: 112, plts: 40, air: 82 };
 const zsM = [], bsM = [], tsM = [], dsM = [];
 /* uji 28: saat bayangan matahari aktif, bangunan dipanggang tanpa bayangan miring yang diam, supaya tidak tampak bayangan ganda */
 let sunWas = false;
@@ -5717,7 +5760,7 @@ function carSprite(col, hd, kind) {
   kind = kind || 'sedan';
   const opsi = { sh: [.2, 2] };
   return mkSprite('car' + kind + col + hd, 1, 22, (g, ax, ay) => {
-    const D2 = { sedan: [.32, .17, 5, 2.2], van: [.34, .19, 8, 2.4], truk: [.44, .19, 6, 0], bus: [.5, .2, 9, 2.6], angkot: [.36, .19, 7.5, 2.4], moto: [.17, .06, 3, 0], police: [.32, .17, 5, 2.2], ambulan: [.36, .19, 8, 2.4], damkar: [.46, .2, 8, 0], ojek: [.18, .06, 3, 0], bajaj: [.23, .14, 6.5, 0], boks: [.45, .19, 8.5, 0], tangki: [.47, .19, 6, 0], sampah: [.45, .2, 8, 0], bussekolah: [.46, .2, 8.5, 0], taksi: [.32, .17, 5, 0], pickup: [.37, .18, 5, 0], suv: [.34, .19, 6.5, 0], hatch: [.27, .17, 5.5, 0] }[kind] || [.32, .17, 5, 2.2];
+    const D2 = { sedan: [.32, .17, 5, 2.2], van: [.34, .19, 8, 2.4], truk: [.44, .19, 6, 0], bus: [.5, .2, 9, 2.6], busmini: [.32, .18, 7, 2.4], busel: [.5, .2, 9, 2.6], busart: [.68, .2, 9, 2.6], angkot: [.36, .19, 7.5, 2.4], moto: [.17, .06, 3, 0], police: [.32, .17, 5, 2.2], ambulan: [.36, .19, 8, 2.4], damkar: [.46, .2, 8, 0], ojek: [.18, .06, 3, 0], bajaj: [.23, .14, 6.5, 0], boks: [.45, .19, 8.5, 0], tangki: [.47, .19, 6, 0], sampah: [.45, .2, 8, 0], bussekolah: [.46, .2, 8.5, 0], taksi: [.32, .17, 5, 0], pickup: [.37, .18, 5, 0], suv: [.34, .19, 6.5, 0], hatch: [.27, .17, 5.5, 0] }[kind] || [.32, .17, 5, 2.2];
     const L = D2[0], W = D2[1], H = D2[2], GL = ['#a9d9ea', '#86bccf', '#6aa2b7'], ang = hd * Math.PI / 4, co = Math.cos(ang), si = Math.sin(ang);
     opsi.alas = [[-L / 2, -W * .62], [L / 2, -W * .62], [L / 2, W * .62], [-L / 2, W * .62]].map(([u, v]) => [u * co - v * si, u * si + v * co]);
     const shade = c => [shadeHex(c, 1.12), shadeHex(c, .95), shadeHex(c, .75)];
@@ -5752,6 +5795,15 @@ function carSprite(col, hd, kind) {
       const bak = () => { bx(-L * .2, 0, L * .6, W, 1, 3, shade(col)); bx(-L * .2, 0, L * .5, W * .74, 4, .6, ['#4a5159', '#3b4147', '#30353a']); if (hd & 1) bx(-L * .24, 0, L * .26, W * .5, 4.6, 2.6, ['#d3a56a', '#b4884f', '#96703f']); };
       const kab = () => { bx(L * .3, 0, L * .4, W, 1, H, shade(col)); bx(L * .24, 0, L * .24, W * .8, H + 1, 2.2, GL); bx(L * .22, 0, L * .2, W * .82, H + 3.2, .7, shade(col)); };
       if (depan) { bak(); kab(); } else { kab(); bak(); }
+    } else if (kind === 'busmini') {
+      bx(0, 0, L, W, 1, H, shade(col)); garis(5.2, '#1f3346', 2.2); bx(0, 0, L * .84, W * .86, H + 1, 1.6, PUTIH);
+    } else if (kind === 'busel') {
+      bx(0, 0, L, W, 1, H, shade(col)); garis(6.6, '#1f3346', 2.2); garis(3, '#35e07f', 2); bx(0, 0, L * .94, W * .9, H + 1, 1, PUTIH); bx(-L * .08, 0, L * .52, W * .7, H + 2, 2.4, ['#b8ffd6', '#5fd796', '#3fae75']);
+    } else if (kind === 'busart') {
+      const ruas = x => { bx(x * L, 0, L * .43, W, 1, H, shade(col)); bx(x * L, 0, L * .36, W * .8, H + 1, .9, PUTIH); rata || line3(g, Pl((x - .19) * L, sisi * W / 2, 6.4), Pl((x + .19) * L, sisi * W / 2, 6.4), '#1f3346', 2.2); };
+      const sambung = () => bx(0, 0, L * .16, W * .74, 1, H - 1.5, ['#4a5159', '#343a41', '#262b30']);
+      const urut = depan ? [-.285, .285] : [.285, -.285];
+      ruas(urut[0]); sambung(); ruas(urut[1]);
     } else {
       const base = kind === 'bus' ? ['#fbe28a', '#e5b73b', '#b98a22'] : shade(col);
       bx(0, 0, L, W, 1, H, kind === 'bus' ? shade(col) : base);
@@ -7133,7 +7185,7 @@ PT.stats = function (st) {
 PT.info = function () {
   let gpu = '';
   try { if (GLR.gl) { const x = GLR.gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(GLR.gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : GLR.gl.RENDERER)); } } catch (e) {}
-  return 'uji 44 · ' + (this.demo ? 'Kota ramai · ' : 'Kotaku · ') + 'Sprite ' + (SG.pref && GLR.on ? 'GPU' : 'Lama') + ' · ' + (GLR.on ? 'WebGL2 ' + ['', 'Rendah', 'Sedang', 'Tinggi'][GLR.pref] : 'Klasik') + ' · ' + cv.width + 'x' + cv.height + ' · peta ' + N + ' · zoom ' + (this.base.z * dpr / SSA).toFixed(2) + (gpu ? ' · ' + gpu : '');
+  return 'uji 48 · ' + (this.demo ? 'Kota ramai · ' : 'Kotaku · ') + 'Sprite ' + (SG.pref && GLR.on ? 'GPU' : 'Lama') + ' · ' + (GLR.on ? 'WebGL2 ' + ['', 'Rendah', 'Sedang', 'Tinggi'][GLR.pref] : 'Klasik') + ' · ' + cv.width + 'x' + cv.height + ' · peta ' + N + ' · zoom ' + (this.base.z * dpr / SSA).toFixed(2) + (gpu ? ' · ' + gpu : '');
 };
 PT.end = function (cancel) {
   if (!this.on) return;
@@ -7620,15 +7672,6 @@ function buildTray(cat) {
     });
     trayEl.appendChild(b);
   }
-  if (cat === 'road') {
-    for (const [nm, sm, col, fn] of [['Halte', rp(BUS.halte) + ' · jangkauan', 1, busStartStops], ['Rute bus', 'Jalur & peta', 0, () => openCity('lalin')]]) {
-      const bb = document.createElement('button'); bb.className = 'it'; const tc = document.createElement('canvas'); tc.width = tc.height = 128;
-      const sp = halteSprite(col, 1), k = 1.9; tc.getContext('2d').drawImage(sp.c, 64 - sp.w * k / 2, 122 - sp.h * k, sp.w * k, sp.h * k);
-      bb.appendChild(trimThumb(tc)); bb.appendChild(el('b', null, nm)); bb.appendChild(el('small', null, sm));
-      bb.addEventListener('click', () => { snd('tap'); closeTray(); fn(); });
-      trayEl.appendChild(bb);
-    }
-  }
   refreshToolbar();
 }
 function openTray(cat) {
@@ -7973,7 +8016,7 @@ function endPtr(e) {
   if (g.mode === 'pan') {
     if (photo) { if (!g.moved && e.type === 'pointerup') setPhoto(false); return; }
     if (busMode) { if (!g.moved && e.type === 'pointerup') busTap(g.sx, g.sy); }
-    else if (!g.moved && TOOLS[view.tool].mode === 'hand' && e.type === 'pointerup') { const t = screenToTile(g.sx, g.sy); if (inb(t[0], t[1])) { const ti = t[1] * N + t[0]; if (busCard(ti)) { snd('tap'); return; } if (busUI.card) busExit(); if (type[ti] === T_GRASS) { infoEl.hidden = true; view.sel = -1; } else { showInfo(ti); snd('tap'); } } }
+    else if (!g.moved && TOOLS[view.tool].mode === 'hand' && e.type === 'pointerup') { const t = screenToTile(g.sx, g.sy); if (inb(t[0], t[1])) { const ti = t[1] * N + t[0]; if (type[ti] === T_B && bid[ti] === BUS.term) { snd('tap'); if (busUI.card) busExit(); openTerminal(); return; } if (busCard(ti)) { snd('tap'); return; } if (busUI.card) busExit(); if (type[ti] === T_GRASS) { infoEl.hidden = true; view.sel = -1; } else { showInfo(ti); snd('tap'); } } }
   } else if (g.mode === 'tap' && !g.moved && e.type === 'pointerup') planTap(screenToTile(g.sx, g.sy));
 }
 cv.addEventListener('pointerup', endPtr);
@@ -8084,9 +8127,10 @@ const pct = v => Math.round(v * 100) + '%';
 const CITY_TABS = [['ringkasan', 'Ringkasan'], ['grafik', 'Grafik'], ['pajak', 'Pajak'], ['bahagia', 'Kebahagiaan'], ['sebaran', 'Layanan'], ['lalin', 'Transportasi']];
 const MAIN_TABS = [['budget', 'Anggaran'], ['eco', 'Ekonomi'], ['pol', 'Kebijakan'], ['city', 'Kota'], ['set', 'Atur']];
 let tabMode = '';
+const BUS_TABS = [['terminal', 'Terminal Bus']];
 function setTabs(mode) {
-  if (tabMode === mode) return; tabMode = mode; const box = $('mTabs'); box.innerHTML = '';
-  for (const [t, n] of (mode === 'city' ? CITY_TABS : MAIN_TABS)) { const b = document.createElement('button'); b.dataset.t = t; b.textContent = n; box.appendChild(b); }
+  if (tabMode === mode) return; tabMode = mode; const box = $('mTabs'); box.innerHTML = ''; box.style.display = mode === 'bus' ? 'none' : '';
+  for (const [t, n] of (mode === 'city' ? CITY_TABS : mode === 'bus' ? BUS_TABS : MAIN_TABS)) { const b = document.createElement('button'); b.dataset.t = t; b.textContent = n; box.appendChild(b); }
 }
 function openCity(tab) { setTabs('city'); openMenu(CITY_TABS.some(t => t[0] === tab) ? tab : 'ringkasan'); }
 function cityName(b) {
@@ -8110,7 +8154,7 @@ function citySebaran(b) {
 }
 function openMenu(tab) {
   busExit();
-  if (tab && !CITY_TABS.some(t => t[0] === tab)) setTabs('main');
+  if (tab && !CITY_TABS.some(t => t[0] === tab)) setTabs(tab === 'terminal' ? 'bus' : 'main');
   menuOpen = true; if (tab) mTab = tab; $('menu').hidden = false; $('menu').scrollTop = 0; renderMenu(); gest = null; ptrs.clear();
 }
 function closeMenu() { menuOpen = false; $('menu').hidden = true; dirty.save = true; }
@@ -8119,13 +8163,13 @@ $('mClose').addEventListener('click', closeMenu);
 $('mTabs').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; mTab = b.dataset.t; renderMenu(); $('menu').scrollTop = 0; });
 function renderMenu() {
   for (const b of $('mTabs').children) b.classList.toggle('on', b.dataset.t === mTab);
-  $('mTitle').textContent = { budget: 'Anggaran', eco: 'Ekonomi', pol: 'Kebijakan', city: 'Kota', set: 'Pengaturan', ringkasan: S.name, grafik: 'Grafik kota', pajak: 'Pajak', bahagia: 'Kebahagiaan dan permintaan', sebaran: 'Layanan dan sebaran', lalin: 'Transportasi' }[mTab];
+  $('mTitle').textContent = { budget: 'Anggaran', eco: 'Ekonomi', pol: 'Kebijakan', city: 'Kota', set: 'Pengaturan', ringkasan: S.name, grafik: 'Grafik kota', pajak: 'Pajak', bahagia: 'Kebahagiaan dan permintaan', sebaran: 'Layanan dan sebaran', lalin: 'Transportasi', terminal: 'Terminal Bus' }[mTab];
   const body = $('mBody'); body.innerHTML = '';
   if (dirty.maps) recalcMaps();
   computeStats();
   ({ budget: menuBudget, eco: menuEco, pol: menuPol, city: menuCity, set: menuSet,
     ringkasan: bb => { cityBento(bb); const col = el('div', 'colstack'); cityAdvisor(col); cityName(col); bb.appendChild(col); cityKpis(bb); }, grafik: menuEco, pajak: menuBudget,
-    bahagia: bb => { cityHappy(bb); cityDemand(bb); }, sebaran: citySebaran, lalin: cityTraffic })[mTab](body);
+    bahagia: bb => { cityHappy(bb); cityDemand(bb); }, sebaran: citySebaran, lalin: cityTraffic, terminal: busPanel })[mTab](body);
 }
 
 function menuPol(b) {
@@ -8309,7 +8353,7 @@ function cityDemand(b) {
   b.appendChild(dm);
 }
 function cityTraffic(b) {
-  busPanel(b);
+  busHint(b);
   const tr = el('div', 'card'); tr.appendChild(el('h3', null, 'Lalu lintas'));
   const jp = Math.round(D.jam * 100);
   tr.appendChild(el('div', 'mrow', '<div class="line"><span>Perjalanan yang tersendat</span><b>' + jp + '%</b></div><div class="meter"><i class="' + (D.jam > .2 ? 'bad' : '') + '" style="width:' + jp + '%"></i></div>'));
@@ -8488,14 +8532,40 @@ function b64ToU8(str) { const s = atob(str), u = new Uint8Array(s.length); for (
 /* ===== BUS KOTA (uji 41): inti data, jalur, penumpang, penamaan =====
    Disimpan: S.bus = {stops:[{id,i,name,base,custom,alt}], routes:[{no,col,stops:[id],buses,fare}], seq}
    Halte berdiri sendiri; rute hanya merujuk halte lewat id. */
-const BUS = { cost: 35, stopCost: 4, buy: 300, halte: 150, cap: 70, rad: 4, maxR: 12, maxS: 24, maxStop: 80, maxB: 8,
+const BUS = { look: { mini: 'busmini', standard: 'bus', electric: 'busel', articulated: 'busart' }, term: 10, cost: 35, stopCost: 4, buy: 300, halte: 150, cap: 70, rad: 4, maxR: 12, maxS: 24, maxStop: 80, maxB: 8,
+  /* Kecepatan adalah pengali kecepatan simulasi pada lintasan, bukan km/jam. */
+  models: [
+    { id: 'mini', name: 'Urban Mini', cap: 28, speed: .95, price: 180, upkeep: 18, desc: 'Kapasitas kecil · biaya operasional rendah' },
+    { id: 'standard', name: 'City Standard', cap: 70, speed: 1, price: 300, upkeep: 35, desc: 'Armada serbaguna untuk rute kota' },
+    { id: 'electric', name: 'Electric City', cap: 72, speed: 1.15, price: 520, upkeep: 28, desc: 'Lebih cepat · biaya operasional lebih rendah' },
+    { id: 'articulated', name: 'Articulated', cap: 110, speed: .92, price: 700, upkeep: 60, desc: 'Kapasitas tertinggi untuk koridor padat' }
+  ],
   cols: ['#b5524b', '#4f7cab', '#4f8f6a', '#b98a3c', '#7d68a8', '#a95f7e', '#3f8b8c', '#8c6a52', '#85894a', '#59669c', '#b8745a', '#66808f', '#8b95a1'],
   vivid: ['#d9574e', '#2f80ed', '#27ae60', '#f2b31c', '#9b51e0', '#e64980', '#14b8b8', '#b0774a', '#a3b018', '#5c6cf0', '#f2784b', '#4f9bb5', '#8b95a1'],
   nm: ['Merah', 'Biru', 'Hijau', 'Kuning', 'Ungu', 'Merah muda', 'Toska', 'Cokelat', 'Zaitun', 'Nila', 'Jingga', 'Abu biru'],
   fare: [{ n: 'Gratis', v: 0, f: 1.3 }, { n: 'Murah', v: .6, f: 1.12 }, { n: 'Normal', v: 1.1, f: 1 }, { n: 'Mahal', v: 1.8, f: .6 }] };
 const BR = { info: [], stops: new Map(), share: new Float32Array(NN), happy: 0, riders: 0, sig: 0, seg: new Map(), lanes: new Map(), mid: null, prev: new Int32Array(NN), queue: new Int32Array(NN), rev: 0 };
 let busEdit = -1, busMode = null;
-const busData = () => S.bus || (S.bus = { stops: [], routes: [], seq: 0, nv: 2 });
+const busFleetBlank = () => Object.fromEntries(BUS.models.map(m => [m.id, 0]));
+const busFleetTotal = fleet => BUS.models.reduce((n, m) => n + Math.max(0, (fleet && fleet[m.id]) | 0), 0);
+function busFleetSync(r) {
+  if (!r.fleet || typeof r.fleet !== 'object') r.fleet = Object.assign(busFleetBlank(), { standard: Math.max(1, r.buses | 0) });
+  for (const m of BUS.models) r.fleet[m.id] = Math.max(0, r.fleet[m.id] | 0);
+  r.buses = busFleetTotal(r.fleet);
+  return r.buses;
+}
+function busFleetCapacity(r) { return BUS.models.reduce((n, m) => n + ((r.fleet && r.fleet[m.id]) | 0) * m.cap, 0); }
+function busFleetUpkeep(r) { return BUS.models.reduce((n, m) => n + ((r.fleet && r.fleet[m.id]) | 0) * m.upkeep, 0); }
+function busFleetSpeed(r) { const n = busFleetTotal(r.fleet); return n ? BUS.models.reduce((v, m) => v + ((r.fleet && r.fleet[m.id]) | 0) * m.speed, 0) / n : 1; }
+function busFleetSignature(r) { return BUS.models.map(m => (r.fleet && r.fleet[m.id]) | 0).join(','); }
+/* stok inventaris yang dipakai rute baru: Standard dulu, lalu model lain */
+const busStok = inv => ['standard', 'mini', 'electric', 'articulated'].map(id => BUS.models.find(m => m.id === id)).find(m => (inv[m.id] | 0) > 0);
+const busData = () => {
+  if (!S.bus) S.bus = { stops: [], routes: [], seq: 0, nv: 2, inventory: busFleetBlank() };
+  if (!S.bus.inventory || typeof S.bus.inventory !== 'object') S.bus.inventory = busFleetBlank();
+  for (const m of BUS.models) S.bus.inventory[m.id] = Math.max(0, Math.min(999, S.bus.inventory[m.id] | 0));
+  return S.bus;
+};
 const busRoutes = () => (S.bus && S.bus.routes) || [];
 const busStops = () => (S.bus && S.bus.stops) || [];
 const busStop = id => busStops().find(s => s.id === id);
@@ -8507,8 +8577,9 @@ function busRouteTitle(r) {
   return !far || far === a ? a.name : a.name + ' – ' + far.name;
 }
 function busClean(b) {
-  const out = { stops: [], routes: [], seq: 0, nv: 2 };
+  const out = { stops: [], routes: [], seq: 0, nv: 2, inventory: busFleetBlank() };
   if (!b || typeof b !== 'object') return out;
+  for (const m of BUS.models) out.inventory[m.id] = Math.max(0, Math.min(999, (b.inventory && b.inventory[m.id]) | 0));
   const tileOk = i => Number.isInteger(i) && i >= 0 && i < NN, byTile = new Map(), ids = new Set();
   const tambah = (i, o) => {
     if (!tileOk(i) || out.stops.length >= BUS.maxStop) return 0;
@@ -8531,7 +8602,13 @@ function busClean(b) {
       if (id && !st.includes(id) && st.length < BUS.maxS) st.push(id);
     }
     let no = r.no | 0; if (no < 1 || nos.has(no)) { no = 1; while (nos.has(no)) no++; } nos.add(no);
-    out.routes.push({ no, col: clamp(r.col | 0, 0, 11), stops: st, buses: clamp(r.buses | 0, 1, BUS.maxB), fare: clamp(r.fare === undefined ? 2 : r.fare | 0, 0, 3) });
+    const fleet = busFleetBlank();
+    if (r.fleet && typeof r.fleet === 'object') {
+      let left = BUS.maxB;
+      for (const m of BUS.models) { const q = Math.max(0, Math.min(left, r.fleet[m.id] | 0)); fleet[m.id] = q; left -= q; }
+    } else fleet.standard = clamp(r.buses | 0, 1, BUS.maxB); /* simpanan lama: setiap bus dimigrasikan menjadi City Standard */
+    if (!busFleetTotal(fleet)) fleet.standard = 1;
+    out.routes.push({ no, col: clamp(r.col | 0, 0, 11), stops: st, fleet, buses: busFleetTotal(fleet), fare: clamp(r.fare === undefined ? 2 : r.fare | 0, 0, 3) });
   }
   return out;
 }
@@ -8660,7 +8737,8 @@ function busRecalc() {
     r.stops = r.stops.filter(id => ada.has(id));
     const tiles = r.stops.map(id => byId.get(id).i);
     for (const t of tiles) { const st = BR.stops.get(t); if (!st.routes.length) st.col = r.col; st.routes.push(k); }
-    const inf = { path: null, tiles, state: tiles.length < 2 ? 'kurang' : 'jalan', riders: 0, dem: 0, share: 0, inc: 0, cost: r.buses * BUS.cost, mix: false };
+    busFleetSync(r);
+    const inf = { path: null, tiles, state: tiles.length < 2 ? 'kurang' : 'jalan', riders: 0, dem: 0, share: 0, inc: 0, cost: busFleetUpkeep(r), mix: false };
     if (tiles.length < 2) return inf;
     let path = [tiles[0]];
     for (let s = 0; s < tiles.length; s++) {
@@ -8674,7 +8752,7 @@ function busRecalc() {
     for (const s of tiles) busReach(s, (j, t) => { if (got.has(j)) return; got.add(j); const n = TRIPS[t][lvl[j]]; if (t === T_R) home += n; else work += n; });
     for (const s of tiles) { const st = BR.stops.get(s); st.load = st.demand; }
     inf.mix = home > 0 && work > 0; inf.got = got;
-    const freq = clamp(1.2 - path.length / r.buses / 50, .25, 1);
+    const freq = clamp(1.2 - path.length / Math.max(1, r.buses * busFleetSpeed(r)) / 50, .25, 1);
     inf.share = Math.min(.65, .5 * BUS.fare[r.fare].f * freq * (inf.mix ? 1 : .35));
     for (const j of got) if (inf.share > BR.share[j]) { BR.share[j] = inf.share; best[j] = k; }
     return inf;
@@ -8687,7 +8765,7 @@ function busRecalc() {
   for (let j = 0; j < NN; j++) if (best[j] >= 0) dem[best[j]] += TRIPS[type[j]][lvl[j]] * BR.share[j];
   BR.info.forEach((inf, k) => {
     if (inf.state !== 'jalan') return;
-    const r = R[k], cap = r.buses * BUS.cap, sc = dem[k] > cap ? cap / dem[k] : 1;
+    const r = R[k], cap = busFleetCapacity(r), sc = dem[k] > cap ? cap / dem[k] : 1;
     inf.dem = dem[k]; inf.riders = Math.round(dem[k] * sc); inf.inc = inf.riders * BUS.fare[r.fare].v; BR.riders += inf.riders;
     for (const j of inf.got) if (best[j] === k) { BR.share[j] *= sc; if (type[j] === T_R) homeBus += TRIPS[2][lvl[j]] * BR.share[j] * (r.fare === 0 ? 1.25 : 1); }
   });
@@ -8731,7 +8809,13 @@ function updateBus(dt, rate) {
   R.forEach((r, k) => {
     const inf = BR.info[k]; if (!inf || !inf.path) { busRun[k] = []; return; }
     const L = inf.path.length; let B = busRun[k];
-    if (!B || B.length !== r.buses || B.L !== L) { B = busRun[k] = Array.from({ length: r.buses }, (_, n) => ({ s: n * L / r.buses, wait: 0 })); B.L = L; }
+    busFleetSync(r);
+    const modelIds = [];
+    for (const m of BUS.models) for (let n = 0; n < (r.fleet[m.id] | 0); n++) modelIds.push(m.id);
+    const fleetSig = busFleetSignature(r);
+    if (!B || B.length !== r.buses || B.L !== L || B.F !== fleetSig) {
+      B = busRun[k] = modelIds.map((model, n) => ({ s: n * L / Math.max(1, r.buses), wait: 0, model })); B.L = L; B.F = fleetSig;
+    }
     if (rate <= 0) return;
     const sg = sigPhase(), stop = new Set(inf.tiles);
     for (const b of B) {
@@ -8740,7 +8824,8 @@ function updateBus(dt, rate) {
       const i = Math.floor(b.s) % L, t = b.s - Math.floor(b.s), a = inf.path[i], c = inf.path[(i + 1) % L];
       if (a === undefined || c === undefined) { b.s = 0; continue; }
       const rr = trf[c], sl = rr > 1 ? Math.max(.3, 1 / (rr * rr)) : 1;
-      let nt = t + h * 1.25 * sl;
+      const spec = BUS.models.find(m => m.id === b.model) || BUS.models[1];
+      let nt = t + h * 1.25 * sl * spec.speed;
       if (t < .6 && nt > .6 && isInter(c % N, (c / N) | 0) && sg[c % N !== a % N ? 0 : 1] !== 0) nt = Math.max(t, .6);
       if (nt >= 1 && stop.has(c)) { nt = 1; b.wait = 1.1; }
       b.s = (Math.floor(b.s) + nt) % L;
@@ -8761,7 +8846,7 @@ function busIntoCars(carAt) {
       const px = q[0] - q[3] / tl * off, py = q[1] + q[2] / tl * off, key = Math.floor(py) * N + Math.floor(px);
       const hd = ((Math.round(Math.atan2(q[3], q[2]) / (Math.PI / 4)) % 8) + 8) % 8;
       let l = carAt.get(key); if (!l) { l = []; carAt.set(key, l); }
-      l.push([px, py, hd, BUS.cols[r.col], roadZ(px, py) * HU, 'bus']);
+      l.push([px, py, hd, BUS.cols[r.col], roadZ(px, py) * HU, BUS.look[b.model] || 'bus']);
     }
   });
 }
@@ -8800,6 +8885,168 @@ function drawHalte(i, x, y, lf) {
     blit(pedSprite(busWaiters[n], 0), pxOf(fx, fy), pyOf(fx, fy) - lf, ACT_K);
   }
 }
+/*
+ * REVOLVEE — STAGE 2: TRANSPORT ACTIVITY DASHBOARD
+ * Adapter module for the existing Revolvee bus simulation.
+ *
+ * Integration contract: load this file after the game's bus core declarations
+ * (BUS, BR, S, busRoutes, busStops, busFleetCapacity, busFleetTotal,
+ * busFleetUpkeep, busRouteTitle, busCode, fmt, rp, el) are available.
+ * Then call renderTransportActivityDashboard(container) from busPanel().
+ *
+ * Passenger figures are the simulation's estimated monthly served demand
+ * (BR.info[].riders), not a live count of individual passenger agents.
+ */
+'use strict';
+
+  function tadSafeNumber(value) {
+    const n = Number(value);
+    return Number.isFinite(n) ? n : 0;
+  }
+
+  function tadPct(value, total) {
+    return total > 0 ? Math.max(0, Math.min(100, value / total * 100)) : 0;
+  }
+
+  function tadMake(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = String(text);
+    return node;
+  }
+
+  function tadMetric(label, value, detail) {
+    const item = tadMake('div', 'card');
+    item.style.minWidth = '0';
+    item.appendChild(tadMake('div', 'small', label));
+    const number = tadMake('div', 'big', value);
+    number.style.fontSize = '1.35em';
+    number.style.fontWeight = '750';
+    number.style.margin = '.25em 0';
+    item.appendChild(number);
+    if (detail) item.appendChild(tadMake('div', 'small', detail));
+    return item;
+  }
+
+  function tadStatusFor(inf, route, capacity) {
+    if (!inf || inf.state === 'putus') return 'Jalur terputus';
+    if (inf.state !== 'jalan') return 'Belum aktif · perlu 2 halte';
+    if (!inf.mix) return 'Belum menghubungkan hunian dan tempat kerja';
+    if (tadSafeNumber(inf.dem) > capacity) return 'Kapasitas tidak mencukupi';
+    if (!route.stops || route.stops.length < 2) return 'Belum aktif';
+    return 'Beroperasi';
+  }
+
+  function renderTransportActivityDashboard(container) {
+    if (!container || typeof document === 'undefined') return;
+    const routes = busRoutes();
+    const stops = busStops();
+    const infos = BR.info || [];
+    const rows = routes.map((route, index) => {
+      const info = infos[index] || {};
+      const capacity = busFleetCapacity(route);
+      return {
+        route,
+        info,
+        index,
+        capacity,
+        buses: busFleetTotal(route.fleet),
+        riders: tadSafeNumber(info.riders),
+        demand: tadSafeNumber(info.dem),
+        income: tadSafeNumber(info.inc),
+        cost: tadSafeNumber(info.cost),
+        status: tadStatusFor(info, route, capacity)
+      };
+    });
+
+    const active = rows.filter(row => row.info.state === 'jalan');
+    const passengers = rows.reduce((sum, row) => sum + row.riders, 0);
+    const demand = rows.reduce((sum, row) => sum + row.demand, 0);
+    const income = tadSafeNumber(D && D.busInc);
+    const cost = tadSafeNumber(D && D.upBus);
+    const net = income - cost;
+    const buses = active.reduce((sum, row) => sum + row.buses, 0); /* hanya rute aktif */
+    const served = tadPct(passengers, demand);
+    const inventory = S.bus && S.bus.inventory ? S.bus.inventory : {};
+    const stock = BUS.models.reduce((sum, model) => sum + tadSafeNumber(inventory[model.id]), 0);
+
+    const section = tadMake('section', 'card');
+    section.appendChild(tadMake('h3', '', 'Dashboard aktivitas transportasi'));
+    section.appendChild(tadMake('div', 'small', 'Ringkasan berdasarkan perhitungan simulasi bus saat ini. Angka penumpang merupakan estimasi bulanan.'));
+
+    const grid = tadMake('div', 'grid');
+    grid.style.display = 'grid';
+    grid.style.gridTemplateColumns = 'repeat(auto-fit,minmax(125px,1fr))';
+    grid.style.gap = '.55em';
+    grid.appendChild(tadMetric('Penumpang / bulan', fmt(Math.round(passengers)), 'Permintaan yang terlayani'));
+    grid.appendChild(tadMetric('Rute aktif', active.length + ' / ' + routes.length, 'Rute dengan jalur tersambung'));
+    grid.appendChild(tadMetric('Armada beroperasi', buses, stock + ' unit tersedia di terminal'));
+    grid.appendChild(tadMetric('Permintaan terlayani', Math.round(served) + '%', fmt(Math.round(passengers)) + ' dari ' + fmt(Math.round(demand))));
+    section.appendChild(grid);
+
+    const finance = tadMake('div', 'card');
+    finance.appendChild(tadMake('h3', '', 'Keuangan transportasi · per bulan'));
+    const financeRows = [
+      ['Pendapatan tiket', '+ ' + rp(Math.round(income))],
+      ['Biaya operasional dan halte', '− ' + rp(Math.round(cost))],
+      ['Saldo bersih transportasi', (net >= 0 ? '+ ' : '− ') + rp(Math.abs(Math.round(net)))]
+    ];
+    financeRows.forEach((entry, i) => {
+      const line = tadMake('div', 'line');
+      line.appendChild(tadMake('span', '', entry[0]));
+      const value = tadMake('b', '', entry[1]);
+      if (i === 2) value.style.fontWeight = '800';
+      line.appendChild(value);
+      finance.appendChild(line);
+    });
+    section.appendChild(finance);
+
+    const routeCard = tadMake('div', 'card');
+    routeCard.appendChild(tadMake('h3', '', 'Kinerja setiap rute'));
+    if (!rows.length) {
+      routeCard.appendChild(tadMake('div', 'small', 'Belum ada rute bus. Buat rute melalui menu Terminal Bus.'));
+    } else {
+      rows.slice().sort((a, b) => b.riders - a.riders).forEach(row => {
+        const block = tadMake('div', 'line');
+        block.style.alignItems = 'flex-start';
+        block.style.gap = '.65em';
+        const left = tadMake('div');
+        left.style.flex = '1';
+        const title = tadMake('b', '', busCode(row.route) + ' · ' + busRouteTitle(row.route));
+        left.appendChild(title);
+        left.appendChild(tadMake('div', 'small', row.status));
+        left.appendChild(tadMake('div', 'small', row.riders ? fmt(Math.round(row.riders)) + ' penumpang/bln · ' + Math.round(tadPct(row.riders, row.demand)) + '% permintaan terlayani' : '0 penumpang terlayani'));
+        const right = tadMake('div');
+        right.style.textAlign = 'right';
+        right.appendChild(tadMake('b', '', rp(Math.round(row.income - row.cost))));
+        right.appendChild(tadMake('div', 'small', row.buses + ' bus · ' + fmt(row.capacity) + ' kursi'));
+        block.append(left, right);
+        routeCard.appendChild(block);
+      });
+    }
+    section.appendChild(routeCard);
+
+    const stopCard = tadMake('div', 'card');
+    stopCard.appendChild(tadMake('h3', '', 'Halte dengan permintaan tertinggi'));
+    const stopRows = stops.map(stop => {
+      const tile = BR.stops.get(stop.i) || {};
+      return { stop, demand: tadSafeNumber(tile.demand), routeCount: (tile.routes || []).length };
+    }).sort((a, b) => b.demand - a.demand).slice(0, 5);
+    if (!stopRows.length) {
+      stopCard.appendChild(tadMake('div', 'small', 'Belum ada halte yang terdaftar.'));
+    } else {
+      stopRows.forEach(row => {
+        const line = tadMake('div', 'line');
+        line.appendChild(tadMake('span', '', row.stop.name || 'Halte'));
+        line.appendChild(tadMake('b', '', fmt(Math.round(row.demand)) + ' · ' + row.routeCount + ' rute'));
+        stopCard.appendChild(line);
+      });
+    }
+    section.appendChild(stopCard);
+
+    container.appendChild(section);
+  }
+
 /* ===== BUS KOTA: mode halte, mode rute, kartu halte, panel ===== */
 const busUI = { sel: 0, cand: -1, move: 0, back: -1, card: 0, zone: null, zoneAt: -9, heat: null, heatKey: '' };
 const busS2 = (wx, wy) => [(wx - cam.x) * cam.z + vw / 2, (wy - cam.y) * cam.z + vh / 2];
@@ -8829,7 +9076,7 @@ function busStartStops() { const back = busMode === 'route' ? busEdit : -1; busE
 function busSelect(id) { busStartStops(); busUI.sel = id; const s = busStop(id); if (s) { const p = busTileW(s.i); cam.x = p[0]; cam.y = p[1]; clampCam(); } busBarText(); }
 function busBarText() {
   if (busMode === 'stop') {
-    const done = { t: busUI.back >= 0 ? 'Kembali ke rute' : 'Selesai', main: busUI.cand < 0, fn: () => { const k = busUI.back; if (k >= 0 && busRoutes()[k]) busStartRoute(k); else { busExit(); openCity('lalin'); } } };
+    const done = { t: busUI.back >= 0 ? 'Kembali ke rute' : 'Selesai', main: busUI.cand < 0, fn: () => { const k = busUI.back; if (k >= 0 && busRoutes()[k]) busStartRoute(k); else { busExit(); openTerminal(); } } };
     const s = busStop(busUI.sel);
     if (busUI.move) return busBar(BUS.cols[12], 'Pindahkan halte', 'Ketuk jalan tujuan', [{ t: 'Batal', fn: () => { busUI.move = 0; busBarText(); } }]);
     if (busUI.cand >= 0) {
@@ -8856,12 +9103,23 @@ function busBarText() {
     return busBar(BUS.cols[r.col], busCode(r) + ' · ' + r.stops.length + ' halte', sub, [
       { t: '+ Halte', fn: busStartStops },
       { t: 'Ulang', dis: !r.stops.length, fn: () => { r.stops = []; busChanged(); busBarText(); } },
-      { t: 'Selesai', main: true, fn: () => { busExit(); openCity('lalin'); } }]);
+      { t: 'Selesai', main: true, fn: () => { busExit(); openTerminal(); } }]);
   }
   const s = busStop(busUI.card); if (!s) return busExit();
   const st = BR.stops.get(s.i) || { routes: [], load: 0, col: 12 };
-  busBar(BUS.cols[st.col], s.name, (st.routes.length ? 'Rute ' + st.routes.map(k => busCode(busRoutes()[k])).join(', ') + ' · ' + Math.round(st.load) + ' calon penumpang' : 'Belum dipakai rute') + ' · ' + busCovText(busCovOf(s.i)), [
-    { t: 'Ganti nama', fn: () => busRenameDlg(s.id) }, { t: 'Atur halte', fn: () => busSelect(s.id) }, { t: 'Tutup', main: true, fn: busExit }]);
+  const ada = busTerminalAt() >= 0;
+  busBar(BUS.cols[st.col], s.name, (st.routes.length ? 'Rute ' + st.routes.map(k => busCode(busRoutes()[k])).join(', ') + ' · ' + Math.round(st.load) + ' calon penumpang' : 'Belum dipakai rute') + ' · ' + busCovText(busCovOf(s.i)) + (ada ? '' : ' · bangun Terminal Bus untuk mengatur'), [
+    ada && { t: 'Buka Terminal', fn: () => { busExit(); openTerminal(); } }, { t: 'Tutup', main: true, fn: busExit }]);
+}
+/* ---- Terminal Bus ---- */
+const busTerminalAt = () => { for (let i = 0; i < NN; i++) if (type[i] === T_B && bid[i] === BUS.term && org[i] === i) return i; return -1; };
+function openTerminal() { if (busTerminalAt() < 0) return openCity('lalin'); setTabs('bus'); openMenu('terminal'); }
+function busHint(b) {
+  const c = el('div', 'card'), at = busTerminalAt(); c.appendChild(el('h3', null, 'Bus kota'));
+  c.appendChild(el('div', 'small', at < 0 ? 'Halte, rute, dan armada diatur di Terminal Bus. Bangun dulu satu terminal (' + rp(BLD[BUS.term].cost) + ').' : busStops().length + ' halte · ' + busRoutes().length + ' rute. Semua diatur di Terminal Bus.'));
+  const bt = el('button', 'cta', at < 0 ? 'Bangun Terminal Bus' : 'Buka Terminal');
+  bt.addEventListener('click', () => { snd('tap'); if (at < 0) { closeMenu(); setTool('b' + BUS.term); } else openTerminal(); });
+  c.appendChild(bt); b.appendChild(c);
 }
 /* tombol bongkar butuh dua ketukan */
 function busAsk(fn) { const b = [...$('busActs').children].find(x => x.textContent === 'Bongkar'); if (b && b.dataset.s !== '1') { b.dataset.s = '1'; b.textContent = 'Yakin?'; b.onclick = fn; return; } fn(); }
@@ -8949,7 +9207,7 @@ function busZoneImg() {
   }
   busUI.zoneAt = tms; return z;
 }
-/* heatmap jangkauan: intensitas halus per piksel; tepi dari jarak ke lingkaran sehingga garisnya mulus */
+/* heatmap jangkauan: intensitas halus per piksel, tanpa garis tepi; warna panas = paling terjangkau */
 let busLut = null;
 function busHeatImg() {
   const list = busHeatList(), key = list.join(',');
@@ -8958,7 +9216,7 @@ function busHeatImg() {
   if (!list.length) return (busUI.heat = null);
   if (!busLut) {
     busLut = new Uint8ClampedArray(256 * 4);
-    const stop = [[0, 105, 110, 255, .15], [.12, 112, 104, 255, .18], [.38, 156, 82, 240, .29], [.65, 232, 70, 182, .4], [.85, 255, 138, 112, .5], [1, 255, 232, 110, .64]];
+    const stop = [[0, 30, 150, 255, .4], [.18, 0, 205, 255, .48], [.38, 30, 225, 130, .56], [.58, 255, 230, 40, .66], [.76, 255, 140, 20, .74], [1, 240, 35, 45, .82]];
     for (let v = 0; v < 256; v++) {
       const f = v / 255; let k = 1; while (k < stop.length - 1 && stop[k][0] < f) k++;
       const p = stop[k - 1], q = stop[k], u = clamp((f - p[0]) / (q[0] - p[0]), 0, 1);
@@ -8981,11 +9239,9 @@ function busHeatImg() {
   const o = busUI.heat || { cv: document.createElement('canvas') }; o.cv.width = W; o.cv.height = H; Object.assign(o, { x: a, y: c, w, h });
   const g = o.cv.getContext('2d'), im = g.createImageData(W, H), px = im.data;
   for (let k = 0; k < W * H; k++) {
-    const t = sd[k], cov = clamp(.5 - t * S0, 0, 1); if (cov <= 0) continue;
-    const L = Math.min(255, (1 - miss[k]) * 255) | 0, ln = clamp((.085 - Math.abs(t + .085)) * S0 + .5, 0, 1) * .92;
-    const al = busLut[L * 4 + 3] * cov;
-    px[k * 4] = busLut[L * 4] + (232 - busLut[L * 4]) * ln; px[k * 4 + 1] = busLut[L * 4 + 1] + (226 - busLut[L * 4 + 1]) * ln; px[k * 4 + 2] = busLut[L * 4 + 2] + (255 - busLut[L * 4 + 2]) * ln;
-    px[k * 4 + 3] = al + (255 * cov - al) * ln;
+    const t = sd[k], cov = clamp(-t / .8, 0, 1); if (cov <= 0) continue; /* tepi memudar 0,8 petak */
+    const L = Math.min(255, (1 - miss[k]) * 255) | 0;
+    px[k * 4] = busLut[L * 4]; px[k * 4 + 1] = busLut[L * 4 + 1]; px[k * 4 + 2] = busLut[L * 4 + 2]; px[k * 4 + 3] = busLut[L * 4 + 3] * cov;
   }
   g.putImageData(im, 0, 0); return (busUI.heat = o);
 }
@@ -9053,34 +9309,66 @@ function busOverlay() {
 }
 /* ---- kartu di tab Transportasi ---- */
 function busPanel(b) {
-  const d = busData(), head = el('div', 'card'); head.appendChild(el('h3', null, 'Bus kota'));
+  const d = busData(), head = el('div', 'card'); head.appendChild(el('h3', null, 'Halte dan rute'));
+  if (typeof renderTransportActivityDashboard === 'function') renderTransportActivityDashboard(b);
   head.appendChild(el('div', 'small', 'Buat halte dulu, lalu susun rute. Halte menjangkau bangunan dalam ' + BUS.rad + ' petak.'));
+  head.appendChild(el('div', 'line', '<span>Perawatan terminal</span><b>−' + rp(BLD[BUS.term].up) + ' /bln</b>'));
   head.appendChild(el('div', 'line', '<span>' + d.stops.length + ' halte · ' + d.routes.length + ' rute</span><b>+' + rp(Math.round(D.busInc || 0)) + ' · −' + rp(Math.round(D.upBus || 0)) + ' /bln</b>'));
   const top = el('div', 'loanrow bus3');
   const hb = el('button', d.stops.length < 2 ? 'cta' : 'cta ghost', 'Atur halte'), add = el('button', d.stops.length < 2 ? 'cta ghost' : 'cta', '+ Rute baru'), map = el('button', 'cta ghost', 'Peta jalur');
   add.disabled = d.routes.length >= BUS.maxR || d.stops.length < 2;
   hb.addEventListener('click', () => { snd('tap'); busStartStops(); });
   add.addEventListener('click', () => {
-    if (S.money < BUS.buy) { toast('Kas tidak cukup untuk bus', 'bad'); snd('err'); return; }
-    S.money -= BUS.buy;
+    const stok = busStok(d.inventory), starter = BUS.models.find(m => m.id === 'standard');
+    if (!stok && S.money < starter.price) { toast('Kas tidak cukup untuk bus City Standard', 'bad'); snd('err'); return; }
+    if (stok) d.inventory[stok.id]--; else S.money -= starter.price;
     const used = new Set(d.routes.map(r => r.col)), nos = new Set(d.routes.map(r => r.no)); let col = 0, no = 1; while (used.has(col)) col++; while (nos.has(no)) no++;
-    d.routes.push({ no, col, stops: [], buses: 1, fare: 2 }); snd('tap'); busChanged(); busStartRoute(d.routes.length - 1);
+    const fleet = busFleetBlank(); fleet[stok ? stok.id : 'standard'] = 1;
+    d.routes.push({ no, col, stops: [], fleet, buses: 1, fare: 2 }); snd('tap'); busChanged(); busStartRoute(d.routes.length - 1);
   });
   map.addEventListener('click', () => { snd('tap'); busMapOpen(); });
   top.append(hb, add, map); head.appendChild(top);
-  head.appendChild(el('div', 'small', 'Halte ' + rp(BUS.halte) + ', rute baru ' + rp(BUS.buy) + ' (termasuk 1 bus).')); b.appendChild(head);
+  const stok = busStok(d.inventory);
+  head.appendChild(el('div', 'small', 'Halte ' + rp(BUS.halte) + '. ' + (stok ? 'Rute baru memakai 1 ' + stok.name + ' dari inventaris.' : 'Inventaris kosong, rute baru membeli 1 City Standard (' + rp(BUS.models.find(m => m.id === 'standard').price) + ').'))); b.appendChild(head);
+
+  /* Katalog pembelian: bus masuk inventaris Terminal sebelum dialokasikan ke rute. */
+  const catalog = el('div', 'card'); catalog.appendChild(el('h3', null, 'Katalog armada'));
+  catalog.appendChild(el('div', 'small', 'Beli kendaraan ke inventaris, lalu alokasikan ke rute. Kecepatan adalah pengali kecepatan simulasi.'));
+  const inv = busData().inventory;
+  for (const m of BUS.models) {
+    const row = el('div', 'line bstep');
+    const label = el('span'); label.textContent = m.name + ' · ' + m.cap + ' kursi · ' + m.speed.toFixed(2) + '× · ' + rp(m.upkeep) + '/bln';
+    const buy = el('button', 'cta ghost', 'Beli ' + rp(m.price));
+    buy.disabled = S.money < m.price || (inv[m.id] | 0) >= 999;
+    buy.addEventListener('click', () => { if (S.money < m.price) { toast('Kas tidak cukup', 'bad'); snd('err'); return; } S.money -= m.price; inv[m.id] = (inv[m.id] | 0) + 1; snd('tap'); dirty.save = true; updateHud(); renderMenu(); });
+    const jual = Math.round(m.price / 2), sell = el('button', 'cta ghost', 'Jual ' + rp(jual)), acts = el('div', 'bsell');
+    sell.disabled = (inv[m.id] | 0) < 1;
+    sell.addEventListener('click', () => { if ((inv[m.id] | 0) < 1) return; if (sell.dataset.s !== '1') { sell.dataset.s = '1'; sell.textContent = 'Yakin jual?'; return; } inv[m.id]--; S.money += jual; snd('tap'); dirty.save = true; updateHud(); renderMenu(); });
+    acts.append(sell, buy); row.append(label, acts); catalog.appendChild(row);
+    catalog.appendChild(el('div', 'small', 'Inventaris: ' + (inv[m.id] | 0) + ' unit · ' + m.desc));
+  }
+  b.appendChild(catalog);
+
   d.routes.forEach((r, k) => {
     const inf = BR.info[k] || {}, c = el('div', 'card');
     const h = el('h3', null, '<i class="bdot" style="background:' + BUS.cols[r.col] + '"></i>'); h.appendChild(document.createTextNode(busCode(r) + ' · Rute ' + BUS.nm[r.col])); c.appendChild(h);
-    const st = inf.state === 'putus' ? 'Jalan terputus, bus tidak jalan' : inf.state !== 'jalan' ? 'Butuh minimal 2 halte' : !inf.mix ? 'Sepi: belum menghubungkan hunian ke tempat kerja' : inf.dem > r.buses * BUS.cap ? 'Bus penuh, tambah armada' : 'Beroperasi';
+    busFleetSync(r);
+    const capacity = busFleetCapacity(r);
+    const st = inf.state === 'putus' ? 'Jalan terputus, bus tidak jalan' : inf.state !== 'jalan' ? 'Butuh minimal 2 halte' : !inf.mix ? 'Sepi: belum menghubungkan hunian ke tempat kerja' : inf.dem > capacity ? 'Kapasitas bus penuh, tambah armada' : 'Beroperasi';
     const t = el('div', 'small'); t.textContent = (r.stops.length ? busRouteTitle(r) + ' — ' : '') + st; c.appendChild(t);
     c.appendChild(el('div', 'line', '<span>' + r.stops.length + ' halte · penumpang</span><b>' + fmt(inf.riders || 0) + '</b>'));
-    c.appendChild(el('div', 'line', '<span>Tiket − biaya</span><b>' + rp(Math.round((inf.inc || 0) - r.buses * BUS.cost)) + '</b>'));
-    const step = el('div', 'line bstep', '<span>Jumlah bus</span>'), box = el('div', 'seg');
-    const mn = el('button', null, '−'), nv = el('button', 'on', String(r.buses)), pl = el('button', null, '+');
-    mn.addEventListener('click', () => { if (r.buses > 1) { r.buses--; snd('tap'); busChanged(); renderMenu(); } });
-    pl.addEventListener('click', () => { if (r.buses >= BUS.maxB) return; if (S.money < BUS.buy) { toast('Kas tidak cukup untuk bus', 'bad'); snd('err'); return; } S.money -= BUS.buy; r.buses++; snd('tap'); busChanged(); renderMenu(); });
-    box.append(mn, nv, pl); step.appendChild(box); c.appendChild(step);
+    c.appendChild(el('div', 'line', '<span>Kapasitas armada</span><b>' + fmt(capacity) + ' kursi</b>'));
+    c.appendChild(el('div', 'line', '<span>Tiket − operasional</span><b>' + rp(Math.round((inf.inc || 0) - (inf.cost || 0))) + '</b>'));
+    c.appendChild(el('div', 'small', 'Komposisi armada · ' + r.buses + '/' + BUS.maxB + ' unit'));
+    for (const m of BUS.models) {
+      const count = r.fleet[m.id] | 0, step = el('div', 'line bstep'), label = el('span');
+      label.textContent = m.name + ' · ' + count + ' unit';
+      const box = el('div', 'seg'), minus = el('button', null, '−'), value = el('button', 'on', String(count)), plus = el('button', null, '+');
+      minus.disabled = count < 1 || r.buses <= 1; plus.disabled = (inv[m.id] | 0) < 1 || r.buses >= BUS.maxB;
+      minus.addEventListener('click', () => { if (count < 1 || r.buses <= 1) return; r.fleet[m.id]--; inv[m.id] = (inv[m.id] | 0) + 1; busFleetSync(r); snd('tap'); busChanged(); renderMenu(); });
+      plus.addEventListener('click', () => { if ((inv[m.id] | 0) < 1 || r.buses >= BUS.maxB) return; inv[m.id]--; r.fleet[m.id]++; busFleetSync(r); snd('tap'); busChanged(); renderMenu(); });
+      box.append(minus, value, plus); step.append(label, box); c.appendChild(step);
+    }
     const fr0 = el('div', 'line bstep', '<span>Tarif</span>'), fs = el('div', 'seg');
     BUS.fare.forEach((f, n) => { const bt = el('button', n === r.fare ? 'on' : null, f.n); bt.addEventListener('click', () => { r.fare = n; snd('tap'); busChanged(); renderMenu(); }); fs.appendChild(bt); });
     fr0.appendChild(fs); c.appendChild(fr0);
@@ -9089,7 +9377,7 @@ function busPanel(b) {
     c.appendChild(sw);
     const row = el('div', 'loanrow bus2'), ed = el('button', 'cta ghost', 'Ubah halte rute'), rm = el('button', 'cta ghost', 'Hapus rute');
     ed.addEventListener('click', () => { snd('tap'); busStartRoute(k); });
-    rm.addEventListener('click', () => { if (rm.dataset.s !== '1') { rm.dataset.s = '1'; rm.textContent = 'Yakin hapus?'; return; } d.routes.splice(k, 1); busRun.length = 0; snd('tap'); busChanged(); renderMenu(); });
+    rm.addEventListener('click', () => { if (rm.dataset.s !== '1') { rm.dataset.s = '1'; rm.textContent = 'Yakin hapus?'; return; } for (const m of BUS.models) inv[m.id] = (inv[m.id] | 0) + (r.fleet[m.id] | 0); d.routes.splice(k, 1); busRun.length = 0; snd('tap'); busChanged(); renderMenu(); });
     row.append(ed, rm); c.appendChild(row); b.appendChild(c);
   });
   if (d.stops.length) {
@@ -9109,7 +9397,7 @@ function busInitUI() {
   busMapInit();
 }
 /* ===== BUS KOTA: peta jalur 2D dan 3D. Lapisan diam disimpan; bus digambar tiap bingkai ===== */
-const PJ = { dim: 2, dark: true, sel: -1, stop: 0, cx: 0, cy: 0, s: 6, a: Math.PI / 4, raf: 0, key: '', back: null, ptr: new Map(), g0: null, W: 0, H: 0, dpr: 1, lg: '', land: null, landKey: '', ms: 0, min: 1, city: 0, sigAt: -1e9, tema: { 2: true, 3: true } };
+const PJ = { dim: 2, dark: true, sel: -1, stop: 0, cx: 0, cy: 0, s: 6, a: Math.PI / 4, raf: 0, back: null, world: null, job: null, full: 1, tw: 0, ptr: new Map(), g0: null, W: 0, H: 0, dpr: 1, lg: '', land: null, landKey: '', ms: 0, min: 1, city: 0, sigAt: -1e9, tema: { 2: true, 3: true } };
 /* koordinat petak -> layar; 3D: putar sebesar a lalu dimiringkan separuh, h = tinggi dalam satuan petak */
 function bmP(x, y, h) {
   const dx = x - PJ.cx, dy = y - PJ.cy;
@@ -9124,7 +9412,8 @@ function bmInv(dX, dY) { /* geser layar -> geser petak */
 }
 /* latar di luar dunia: 2D hitam atau putih, 3D mengikuti warna dunia */
 const bmBg = () => PJ.dim === 2 ? (PJ.dark ? '#000000' : '#ffffff') : bmColors().bg;
-/* tampilan awal: seluruh dunia */
+/* tampilan awal: diperbesar 1,7x dari seluruh dunia, berpusat di halte; cubit keluar untuk melihat semuanya */
+const PJ_ZOOM = 1.7;
 function bmFit() {
   PJ.cx = PJ.cy = N / 2;
   if (PJ.dim === 2) PJ.s = Math.min(PJ.W, PJ.H) / (N + 3);
@@ -9133,7 +9422,10 @@ function bmFit() {
     for (const [x, y] of [[0, 0], [N, 0], [0, N], [N, N]]) { const p = bmP(x, y, 0); x0 = Math.min(x0, p[0]); x1 = Math.max(x1, p[0]); y0 = Math.min(y0, p[1]); y1 = Math.max(y1, p[1]); }
     PJ.s = Math.min(PJ.W * .9 / (x1 - x0), PJ.H * .94 / (y1 - y0));
   }
-  PJ.min = PJ.s * .8;
+  PJ.min = PJ.s * .8; PJ.full = PJ.s; PJ.s *= PJ_ZOOM;
+  const l = busStops();
+  if (l.length) { PJ.cx = l.reduce((a, t) => a + t.i % N + .5, 0) / l.length; PJ.cy = l.reduce((a, t) => a + ((t.i / N) | 0) + .5, 0) / l.length; }
+  else if (BR.mid) { PJ.cx = BR.mid[0]; PJ.cy = BR.mid[1]; }
 }
 /* sidik isi dunia: dipakai untuk tahu kapan peta harus digambar ulang */
 function bmSig() {
@@ -9233,9 +9525,10 @@ function bmLabels(g, list, font, fg, halo) {
     }
   }
 }
-function bmLabelDraw(g) {
-  const l = PJ.lab; if (!l) return; g.font = l.font; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; g.strokeStyle = l.halo; g.lineWidth = 3; g.fillStyle = l.fg;
-  for (const [n, x, y] of l.out) { g.strokeText(n, x, y); g.fillText(n, x, y); }
+/* nama ikut bergeser bersama peta, ukurannya tetap */
+function bmLabelDraw(g, l, m) {
+  if (!l) return; g.font = l.font; g.textBaseline = 'middle'; g.textAlign = 'left'; g.lineJoin = 'round'; g.strokeStyle = l.halo; g.lineWidth = 3; g.fillStyle = l.fg;
+  for (const [n, x, y] of l.out) { const u = m[0] * x + m[2] * y + m[4], v = m[1] * x + m[3] * y + m[5]; g.strokeText(n, u, v); g.fillText(n, u, v); }
 }
 function bmDot(g, p, r, fill, ring, w) { g.beginPath(); g.arc(p[0], p[1], r, 0, TAU); g.fillStyle = fill; g.fill(); g.strokeStyle = ring; g.lineWidth = w; g.stroke(); }
 function bmStatic2(g) {
@@ -9245,11 +9538,12 @@ function bmStatic2(g) {
 }
 /* 3D: seluruh dunia dengan bukit, air, pohon, dan bangunan */
 const PJ_H = [0, .55, 1, 1.7, 2.6];
-function bmStatic3(g) {
+function* bmStatic3(g) {
   const col = bmColors(), land = bmLand(); g.fillStyle = col.bg; g.fillRect(0, 0, PJ.W, PJ.H);
   bmPut(g, land.ground, 0);
   const step = .55 * PJ.s * .8;
   land.levels.forEach((lv, n) => { const m = Math.max(1, Math.ceil(step)); for (let j = 1; j <= m; j++) bmPut(g, lv.sisi, (n + j / m) * step); bmPut(g, lv.atas, (n + 1) * step); });
+  yield;
   const c = Math.cos(PJ.a), s = Math.sin(PJ.a);
   /* petak yang mungkin terlihat */
   let x0 = N, x1 = 0, y0 = N, y1 = 0;
@@ -9293,6 +9587,7 @@ function bmStatic3(g) {
       if (!rapat) isi();
     }
     isi();
+    if (a % 8 === 7) yield; /* jeda boleh di sini: kolom sudah utuh */
   }
   bmRoutes(g); bmMarks(g);
 }
@@ -9301,33 +9596,203 @@ function bmBuses(g) {
     const inf = BR.info[k]; if (!inf || !inf.path) return; g.globalAlpha = bmAlpha(k);
     for (const b of busRun[k] || []) {
       const q = agentPath(busAgent(inf.path, b.s)), i = Math.floor(q[1]) * N + Math.floor(q[0]);
-      const p = bmP(q[0], q[1], PJ.dim === 3 ? (hgt[i] || 0) * .55 + .25 : 0), w = clamp(PJ.s * .9, 3.5, 11);
-      g.fillStyle = BUS.vivid[r.col]; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.rect(p[0] - w / 2, p[1] - w * .4, w, w * .8); g.fill(); g.stroke();
+      const p = bmP(q[0], q[1], PJ.dim === 3 ? (hgt[i] || 0) * .55 + .25 : 0), w = clamp(PJ.s * .9, 3.5, 11) * (b.model === 'mini' ? .75 : b.model === 'articulated' ? 1.45 : 1);
+      g.fillStyle = BUS.vivid[r.col]; g.strokeStyle = b.model === 'electric' ? '#5dfca0' : '#fff'; g.lineWidth = 1.5; g.beginPath(); g.rect(p[0] - w / 2, p[1] - w * .4, w, w * .8); g.fill(); g.stroke();
     }
   });
   g.globalAlpha = 1;
 }
+/* matriks dari gambar yang dibuat pada kamera k ke kamera sekarang (geser, skala, putar) */
+function bmMat(k) {
+  const f = PJ.s / k.s, da = PJ.dim === 3 ? PJ.a - k.a : 0, c = Math.cos(da), s = Math.sin(da), q = bmP(k.cx, k.cy, 0), w = PJ.W / 2, h = PJ.H / 2;
+  const m = [f * c, f * .5 * s, -f * 2 * s, f * c];
+  return [m[0], m[1], m[2], m[3], q[0] - (m[0] * w + m[2] * h), q[1] - (m[1] * w + m[3] * h)];
+}
+const bmCam = () => ({ dim: PJ.dim, dark: PJ.dark, a: PJ.a, s: PJ.s, cx: PJ.cx, cy: PJ.cy });
+/* satu pekerjaan gambar: kanvas sendiri + kamera yang dibekukan */
+function bmJob(cv, cam, key) {
+  const cvm = $('busCv'), c = document.createElement('canvas'); c.width = cvm.width; c.height = cvm.height;
+  const g = c.getContext('2d'); g.setTransform(cvm.width / PJ.W, 0, 0, cvm.height / PJ.H, 0, 0);
+  return { c, g, cam, key, it: null, ms: 0, lab: null };
+}
+/* jalankan sampai jatah waktu habis; true bila selesai */
+function bmStep(j, budget) {
+  const live = bmCam(), lab = PJ.lab, t0 = performance.now(); Object.assign(PJ, j.cam);
+  let done = false;
+  if (PJ.dim === 2) { bmStatic2(j.g); done = true; }
+  else { if (!j.it) j.it = bmStatic3(j.g); while (!done && performance.now() - t0 < budget) done = j.it.next().done; }
+  if (done) j.lab = PJ.lab;
+  j.ms += performance.now() - t0; PJ.lab = lab; Object.assign(PJ, live);
+  return done;
+}
+/*
+ * REVOLVEE — STAGE 3: TRANSPORTATION HEATMAP
+ * Add-on patch for the existing Revolvee bus map (busCv / PJ renderer).
+ *
+ * Integration points are listed in the companion INTEGRATION.md.
+ * This module expects the existing game globals: $, PJ, N, type, lvl,
+ * zoneList, T_R/T_C/T_I, TRIPS, BR, bmP, busMapDraw and busMapInit.
+ */
+'use strict';
+
+const BHM = {
+  enabled: false,
+  mode: 'demand', // demand | unserved
+  cacheKey: '',
+  points: [],
+  max: 1,
+  layer: null,
+  viewKey: '',
+  viewPoints: null
+};
+
+function bhmClamp(v, lo, hi) { return Math.max(lo, Math.min(hi, v)); }
+
+/* Rebuild only when simulation data or selected heatmap mode changes. */
+function bhmBuild() {
+  const key = String(BR.rev || 0) + ':' + BHM.mode + ':' + (zoneList ? zoneList.length : 0);
+  if (key === BHM.cacheKey) return;
+  const points = [];
+  for (const i of zoneList || []) {
+    const t = type[i], level = lvl[i];
+    if (level <= 0 || (t !== T_R && t !== T_C && t !== T_I)) continue;
+    const tripTable = TRIPS[t];
+    const demand = tripTable ? Number(tripTable[level] || 0) : 0;
+    if (!(demand > 0)) continue;
+    const served = bhmClamp(Number(BR.share && BR.share[i] || 0), 0, 1);
+    const value = BHM.mode === 'unserved' ? demand * (1 - served) : demand;
+    if (!(value > 0)) continue;
+    points.push({ i, x: i % N + .5, y: Math.floor(i / N) + .5, value });
+  }
+  /* Avoid a huge draw workload on dense maps: retain the strongest 420 cells. */
+  /* lebih dari 420 petak: gabungkan per blok k x k supaya seluruh kota tetap terwakili (dulu sisanya tidak digambar) */
+  let k = 1, cells = points;
+  while (cells.length > 420) {
+    k++; const blok = new Map();
+    for (const p of points) {
+      const id = Math.floor(p.y / k) * N + Math.floor(p.x / k); let b = blok.get(id);
+      if (!b) blok.set(id, b = { i: p.i, x: 0, y: 0, value: 0, top: 0 });
+      b.x += p.x * p.value; b.y += p.y * p.value; b.value += p.value; if (p.value > b.top) { b.top = p.value; b.i = p.i; }
+    }
+    cells = [...blok.values()].map(b => ({ i: b.i, x: b.x / b.value, y: b.y / b.value, value: b.value }));
+  }
+  BHM.points = cells; BHM.k = k;
+  BHM.max = cells.reduce((m, p) => Math.max(m, p.value), 1);
+  BHM.cacheKey = key;
+}
+
+function bhmDraw(g) {
+  if (!BHM.enabled) return;
+  bhmBuild();
+  if (!BHM.points.length) return;
+  const radius = bhmClamp(PJ.s * 2.15, 5, 30) * Math.max(1, (BHM.k || 1) * .6);
+  const alphaBase = PJ.dark ? .34 : .29;
+  /* gradasinya lembut: digambar di lapisan 1x (bukan resolusi layar) dan diulang hanya bila tampilan/data berubah */
+  const blend = PJ.dark ? 'screen' : 'source-over'; /* 'screen' hampir hilang di tema putih */
+  const view = [BHM.cacheKey, PJ.W, PJ.H, PJ.s, PJ.a, PJ.cx, PJ.cy, PJ.dim, PJ.dark].join('|');
+  const layer = BHM.layer || (BHM.layer = document.createElement('canvas'));
+  if (view !== BHM.viewKey || BHM.points !== BHM.viewPoints) {
+    BHM.viewKey = view; BHM.viewPoints = BHM.points;
+    layer.width = Math.max(1, Math.round(PJ.W)); layer.height = Math.max(1, Math.round(PJ.H));
+    bhmPaint(layer.getContext('2d'), radius, alphaBase, blend);
+  }
+  g.save();
+  g.globalCompositeOperation = blend;
+  g.drawImage(layer, 0, 0, PJ.W, PJ.H);
+  g.restore();
+}
+
+function bhmPaint(g, radius, alphaBase, blend) {
+  g.globalCompositeOperation = blend;
+  for (const item of BHM.points) {
+    const height = PJ.dim === 3 ? (hgt[item.i] || 0) * .55 : 0;
+    const p = bmP(item.x, item.y, height);
+    if (p[0] < -radius * 2 || p[0] > PJ.W + radius * 2 || p[1] < -radius * 2 || p[1] > PJ.H + radius * 2) continue;
+    const strength = Math.sqrt(item.value / BHM.max);
+    const r = radius * (.58 + strength * .62);
+    const grad = g.createRadialGradient(p[0], p[1], 0, p[0], p[1], r);
+    if (BHM.mode === 'unserved') {
+      grad.addColorStop(0, 'rgba(255,65,75,' + (alphaBase * (.55 + strength * .45)) + ')');
+      grad.addColorStop(.48, 'rgba(255,145,45,' + (alphaBase * .62) + ')');
+      grad.addColorStop(1, 'rgba(255,145,45,0)');
+    } else {
+      grad.addColorStop(0, 'rgba(255,55,55,' + (alphaBase * (.55 + strength * .45)) + ')');
+      grad.addColorStop(.48, 'rgba(255,190,45,' + (alphaBase * .72) + ')');
+      grad.addColorStop(1, 'rgba(255,190,45,0)');
+    }
+    g.fillStyle = grad;
+    g.fillRect(p[0] - r, p[1] - r, r * 2, r * 2);
+  }
+}
+
+function bhmRefreshButton() {
+  const toggle = $('bmHeatToggle'), mode = $('bmHeatMode');
+  if (!toggle || !mode) return;
+  toggle.textContent = BHM.enabled ? 'Heatmap: Aktif' : 'Heatmap: Mati';
+  toggle.classList.toggle('on', BHM.enabled);
+  mode.hidden = !BHM.enabled;
+  mode.textContent = BHM.mode === 'demand' ? 'Permintaan' : 'Belum terlayani';
+}
+
+/* Called once from the end of the original busMapInit(). */
+function bhmInit() {
+  const head = document.querySelector('#busMap .bm-head');
+  if (!head || $('bmHeatToggle')) return;
+  const toggle = document.createElement('button');
+  toggle.id = 'bmHeatToggle';
+  toggle.type = 'button';
+  toggle.className = 'cta ghost';
+  toggle.style.whiteSpace = 'nowrap';
+  toggle.addEventListener('click', () => {
+    BHM.enabled = !BHM.enabled;
+    if (BHM.enabled) bhmBuild();
+    bhmRefreshButton();
+    if (typeof snd === 'function') snd('tap');
+  });
+  const mode = document.createElement('button');
+  mode.id = 'bmHeatMode';
+  mode.type = 'button';
+  mode.className = 'cta ghost';
+  mode.style.whiteSpace = 'nowrap';
+  mode.addEventListener('click', () => {
+    BHM.mode = BHM.mode === 'demand' ? 'unserved' : 'demand';
+    BHM.cacheKey = '';
+    bhmBuild();
+    bhmRefreshButton();
+    if (typeof snd === 'function') snd('tap');
+  });
+  head.append(toggle, mode);
+  bhmRefreshButton();
+}
+
 function busMapDraw() {
   const cvm = $('busCv'), w = cvm.clientWidth, h = cvm.clientHeight, d = Math.min(2, window.devicePixelRatio || 1);
   if (w && h) {
-    if (cvm.width !== Math.round(w * d) || cvm.height !== Math.round(h * d)) { cvm.width = Math.round(w * d); cvm.height = Math.round(h * d); PJ.key = ''; }
+    if (cvm.width !== Math.round(w * d) || cvm.height !== Math.round(h * d)) { cvm.width = Math.round(w * d); cvm.height = Math.round(h * d); PJ.back = PJ.world = PJ.job = null; }
     PJ.W = w; PJ.H = h;
     if (PJ.fit) { bmFit(); PJ.fit = false; }
-    const now = performance.now(); if (now - PJ.sigAt > Math.max(1000, PJ.ms * 20)) { PJ.sigAt = now; PJ.city = bmSig(); }
+    const gerak = PJ.ptr.size > 0;
+    const now = performance.now(); if (!gerak && now - PJ.sigAt > Math.max(1000, PJ.ms * 20)) { PJ.sigAt = now; PJ.city = bmSig(); }
     const isiRute = busRoutes().map(r => r.col + ':' + r.stops.join('.')).join('/') + busStops().map(t => t.i + t.name).join('/');
-    const key = [PJ.dim, PJ.dark, PJ.sel, PJ.stop, PJ.cx.toFixed(2), PJ.cy.toFixed(2), PJ.s.toFixed(3), PJ.a.toFixed(3), PJ.city, BR.sig, isiRute, w, h].join();
-    const back = PJ.back || (PJ.back = document.createElement('canvas'));
-    /* selama jari masih menggeser atau mencubit, gambar lama digeser/diskalakan dulu; digambar ulang saat dilepas */
-    const still = PJ.cam, gerak = PJ.ptr.size > 0 && still && still.dim === PJ.dim && Math.abs(still.a - PJ.a) < .06 && PJ.s / still.s > .6 && PJ.s / still.s < 1.7;
-    if (key !== PJ.key && !gerak) {
-      PJ.key = key; PJ.cam = { dim: PJ.dim, a: PJ.a, s: PJ.s, cx: PJ.cx, cy: PJ.cy }; back.width = cvm.width; back.height = cvm.height;
-      const b = back.getContext('2d'); b.setTransform(d, 0, 0, d, 0, 0); const t0 = performance.now(); (PJ.dim === 2 ? bmStatic2 : bmStatic3)(b); PJ.ms = performance.now() - t0;
+    const isi = [PJ.dim, PJ.dark, PJ.sel, PJ.stop, PJ.city, BR.sig, isiRute, w, h].join();
+    const key = [isi, PJ.cx.toFixed(2), PJ.cy.toFixed(2), PJ.s.toFixed(3), PJ.a.toFixed(3)].join();
+    /* gambar lama hanya boleh dipinjam bila dimensi dan temanya sama */
+    if (PJ.back && (PJ.back.cam.dim !== PJ.dim || PJ.back.cam.dark !== PJ.dark)) PJ.back = PJ.world = PJ.job = null;
+    if (!PJ.back) { const j = bmJob(cvm, bmCam(), key); bmStep(j, 1e9); PJ.back = j; PJ.ms = j.ms; }
+    else if (!gerak) {
+      /* lapisan seluruh dunia: alas saat peta diperkecil, supaya tidak ada bidang kosong */
+      const wkey = [isi, PJ.a.toFixed(3)].join();
+      if (PJ.job && PJ.job.key !== (PJ.job.world ? wkey : key)) PJ.job = null;
+      if (!PJ.job && PJ.back.key !== key) PJ.job = bmJob(cvm, bmCam(), key);
+      if (!PJ.job && (!PJ.world || PJ.world.key !== wkey)) { PJ.job = bmJob(cvm, { dim: PJ.dim, dark: PJ.dark, a: PJ.a, s: PJ.full, cx: N / 2, cy: N / 2 }, wkey); PJ.job.world = true; }
+      if (PJ.job && bmStep(PJ.job, 7)) { if (PJ.job.world) PJ.world = PJ.job; else { PJ.back = PJ.job; PJ.ms = PJ.job.ms; } PJ.job = null; }
     }
-    const g = cvm.getContext('2d'), k = PJ.cam, f = PJ.s / k.s, q = bmP(k.cx, k.cy, 0);
+    const g = cvm.getContext('2d'), taruh = j => { const m = bmMat(j.cam); g.setTransform(m[0], m[1], m[2], m[3], m[4] * d, m[5] * d); g.drawImage(j.c, 0, 0); };
     g.setTransform(1, 0, 0, 1, 0, 0); g.fillStyle = bmBg(); g.fillRect(0, 0, cvm.width, cvm.height);
-    g.setTransform(f, 0, 0, f, (q[0] - w / 2 * f) * d, (q[1] - h / 2 * f) * d); g.drawImage(back, 0, 0);
-    g.setTransform(d, 0, 0, d, 0, 0); bmBuses(g);
-    g.setTransform(d * f, 0, 0, d * f, (q[0] - w / 2 * f) * d, (q[1] - h / 2 * f) * d); bmLabelDraw(g);
+    if (PJ.world && PJ.back.key !== key) taruh(PJ.world);
+    if (!(PJ.world && PJ.s / PJ.back.cam.s < .75)) taruh(PJ.back); /* jauh diperkecil: cukup lapisan dunia agar tidak tampak sambungan */
+    g.setTransform(d, 0, 0, d, 0, 0); bmBuses(g); bhmDraw(g);
+    bmLabelDraw(g, PJ.back.lab, bmMat(PJ.back.cam));
     bmLegend();
   }
   PJ.raf = requestAnimationFrame(busMapDraw);
@@ -9352,8 +9817,8 @@ function bmButtons() {
   $('bmTheme').textContent = PJ.dim === 2 ? (PJ.dark ? 'Putih' : 'Hitam') : PJ.dark ? 'Warna' : 'Gelap';
   $('bmRotL').hidden = $('bmRotR').hidden = PJ.dim !== 3;
 }
-function busMapOpen() { closeMenu(); busExit(); $('busMap').hidden = false; PJ.fit = true; PJ.sel = -1; PJ.stop = 0; PJ.lg = ''; PJ.key = ''; PJ.cam = null; PJ.sigAt = -1e9; PJ.land = null; PJ.ptr.clear(); bmButtons(); cancelAnimationFrame(PJ.raf); busMapDraw(); }
-function busMapClose() { $('busMap').hidden = true; cancelAnimationFrame(PJ.raf); openCity('lalin'); }
+function busMapOpen() { closeMenu(); busExit(); $('busMap').hidden = false; PJ.fit = true; PJ.sel = -1; PJ.stop = 0; PJ.lg = ''; PJ.back = PJ.world = PJ.job = null; PJ.sigAt = -1e9; PJ.land = null; PJ.ptr.clear(); bmButtons(); cancelAnimationFrame(PJ.raf); busMapDraw(); }
+function busMapClose() { $('busMap').hidden = true; cancelAnimationFrame(PJ.raf); openTerminal(); }
 function busMapInit() {
   const c = $('busCv');
   const pos = e => { const r = c.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
@@ -9361,12 +9826,12 @@ function busMapInit() {
   const move = (dX, dY) => { const d = bmInv(dX, dY); PJ.cx = clamp(PJ.cx - d[0], 0, N); PJ.cy = clamp(PJ.cy - d[1], 0, N); };
   const zoom = (f, at) => { const before = bmInv(at[0] - PJ.W / 2, at[1] - PJ.H / 2); PJ.s = clamp(PJ.s * f, PJ.min, 48); const after = bmInv(at[0] - PJ.W / 2, at[1] - PJ.H / 2); PJ.cx += before[0] - after[0]; PJ.cy += before[1] - after[1]; };
   let tap = null;
-  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); const p = pos(e); PJ.ptr.set(e.pointerId, p); tap = PJ.ptr.size === 1 ? p : null; PJ.g0 = PJ.ptr.size === 2 ? two() : null; });
+  c.addEventListener('pointerdown', e => { c.setPointerCapture(e.pointerId); const p = pos(e); PJ.ptr.set(e.pointerId, p); tap = PJ.ptr.size === 1 ? p : null; PJ.g0 = PJ.ptr.size === 2 ? two() : null; if (PJ.ptr.size === 2) PJ.tw = 0; });
   c.addEventListener('pointermove', e => {
     const old = PJ.ptr.get(e.pointerId); if (!old) return; const p = pos(e); PJ.ptr.set(e.pointerId, p);
     if (tap && Math.hypot(p[0] - tap[0], p[1] - tap[1]) > 8) tap = null;
     if (PJ.ptr.size === 1) move(p[0] - old[0], p[1] - old[1]);
-    else if (PJ.ptr.size === 2 && PJ.g0) { const n = two(); move(n.m[0] - PJ.g0.m[0], n.m[1] - PJ.g0.m[1]); zoom(n.d / PJ.g0.d, n.m); if (PJ.dim === 3) { let da = n.ang - PJ.g0.ang; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; PJ.a += da; } PJ.g0 = n; }
+    else if (PJ.ptr.size === 2 && PJ.g0) { const n = two(); move(n.m[0] - PJ.g0.m[0], n.m[1] - PJ.g0.m[1]); zoom(n.d / PJ.g0.d, n.m); if (PJ.dim === 3) { let da = n.ang - PJ.g0.ang; if (da > Math.PI) da -= TAU; if (da < -Math.PI) da += TAU; if (PJ.tw === null) PJ.a += da; else { PJ.tw += da; if (Math.abs(PJ.tw) > .26) PJ.tw = null; } } PJ.g0 = n; }
   });
   const up = e => {
     if (!PJ.ptr.delete(e.pointerId)) return; PJ.g0 = null;
@@ -9384,6 +9849,7 @@ function busMapInit() {
   $('bmRotL').addEventListener('click', () => { snd('tap'); PJ.a = Math.round((PJ.a - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) - Math.PI / 4; });
   $('bmRotR').addEventListener('click', () => { snd('tap'); PJ.a = Math.round((PJ.a - Math.PI / 4) / (Math.PI / 2)) * (Math.PI / 2) + Math.PI * .75; });
   $('busX').addEventListener('click', () => { snd('tap'); busMapClose(); });
+  bhmInit();
 }
 
 busInitUI();
@@ -9411,7 +9877,7 @@ function applySave(d) {
   }
   const s = d.S;
   Object.assign(S, { seed: d.seed, name: s.name || 'Kota Nusa', day: s.day, money: s.money, tax: s.tax.slice(), maxPop: s.maxPop, popF: s.popF, happy: s.happy, edu: s.edu, crime: s.crime, seen: s.seen || {}, hist: s.hist || [], totalBuilt: s.totalBuilt || 0, speed: s.speed === undefined ? 1 : s.speed, sound: s.sound !== false, grid: !!s.grid, overlay: s.overlay || 'none', weather: s.weather || 'auto', loans: (s.loans || []).map(l => Object.assign({}, l)), pol: s.pol || {} });
-  busExit(); S.bus = busClean(s.bus); busRun.length = 0; BR.seg.clear(); BR.sig = 0;
+  busExit(); BHM.enabled = false; BHM.cacheKey = ''; bhmRefreshButton(); S.bus = busClean(s.bus); busRun.length = 0; BR.seg.clear(); BR.sig = 0;
   cars.length = 0; fx.length = 0; peds.length = 0; boats.length = 0; dirty.maps = dirty.zones = true;
   if (typeof GLR !== 'undefined') GLR.waterCnt = -1; /* sebaran air baru: bangun ulang bidang air segera */
 }
