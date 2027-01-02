@@ -16,6 +16,16 @@ if ! grep -q 'windowFullscreen' "$STY"; then
   sed -i 's#<item name="windowNoTitle">true</item>#<item name="windowNoTitle">true</item>\n        <item name="android:windowFullscreen">true</item>#' "$STY"
 fi
 
+# 2b) Area poni/kamera diatur sejak jendela dibuat; latar jendela hitam (bawaan tema gelap = abu-abu #303030)
+if ! grep -q 'windowLayoutInDisplayCutoutMode' "$STY"; then
+  sed -i 's#\(<style name="AppTheme\.NoActionBar[^>]*>\)#\1\n        <item name="android:windowLayoutInDisplayCutoutMode">shortEdges</item>#' "$STY"
+  sed -i 's#\(<style name="AppTheme\.NoActionBar" [^>]*>\)#\1\n        <item name="android:windowBackground">@android:color/black</item>#' "$STY"
+fi
+# HP Xiaomi/Redmi memotong area kamera kecuali aplikasi menyatakannya sendiri
+if ! grep -q 'notch.config' "$MAN"; then
+  sed -i 's#</application>#    <meta-data android:name="notch.config" android:value="portrait|landscape" />\n    </application>#' "$MAN"
+fi
+
 # 3) Layar penuh sungguhan: gambar sampai ke area poni/kamera dan sembunyikan bilah navigasi.
 #    Tanpa ini Android menyisakan strip abu-abu di sisi poni dan strip hitam di sisi tombol navigasi.
 MA=$(find android/app/src/main/java -name MainActivity.java | head -n1)
@@ -40,6 +50,9 @@ public class MainActivity extends BridgeActivity {
       lp.layoutInDisplayCutoutMode = WindowManager.LayoutParams.LAYOUT_IN_DISPLAY_CUTOUT_MODE_SHORT_EDGES;
       getWindow().setAttributes(lp);
     }
+    // tanpa ini isi aplikasi tetap digeser menjauhi kamera dan latar jendela terlihat sebagai strip
+    WindowCompat.setDecorFitsSystemWindows(getWindow(), false);
+    getWindow().getDecorView().setBackgroundColor(0xFF000000);
     hideSystemBars();
   }
 
