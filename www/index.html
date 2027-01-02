@@ -628,6 +628,39 @@ body:not(.busmode) #busBar{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52
 .bstops small{opacity:.65;white-space:nowrap}
 #mBody>section.card{grid-column:1/-1}
 .bsell{display:flex;gap:6px;flex:none}
+#hud .firebtn{pointer-events:auto;display:flex;align-items:center;gap:5px;background:#d92d1c;border-color:#fff;color:#fff;padding:0 11px 0 8px;animation:firepulse 1s ease-in-out infinite alternate}
+#hud .firebtn[hidden]{display:none}
+#hud .firebtn .ci{stroke:#fff;fill:#ffd24a;width:18px;height:18px}
+#hud .firebtn b{color:#fff}#hud .firebtn span{font-size:calc(11.5px*var(--ts));font-weight:700}
+@keyframes firepulse{to{background:#ff5230}}
+.cta.firecall{width:100%;margin:8px 0 12px;min-height:40px;background:#d92d1c;color:#fff}
+.cta.firecall:disabled{background:#1d6fd6;opacity:.9}
+#menu{padding-top:6px;padding-bottom:6px}
+#menu .menuwrap{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;align-content:start;gap:6px 10px}
+#menu .mhead{display:contents}
+#menu .mhead h2{grid-column:1;grid-row:1;font-size:calc(19px*var(--ts))}
+#menu #mTabs{grid-column:2;grid-row:1}
+#menu #mClose{grid-column:3;grid-row:1}
+#menu #mBody{grid-column:1/-1;display:block;columns:2 290px;column-gap:6px}
+#menu #mBody>*{break-inside:avoid;margin:0 0 6px}
+#menu #mBody>:not(.card):not(.colstack){column-span:all}
+#menu #mBody>.card{display:grid}
+#menu .card{padding:8px 10px;gap:5px}
+#menu .card .cta{min-height:34px;font-size:calc(14px*var(--ts));border-radius:10px;padding:0 10px}
+#menu canvas.spark{height:104px}
+.lc-head{display:flex;gap:6px 18px;flex-wrap:wrap}
+.lc-v{display:grid;grid-template-columns:auto auto;column-gap:6px;align-items:baseline}
+.lc-v span{grid-column:1/-1;display:flex;align-items:center;gap:5px;font-size:calc(11.5px*var(--ts));font-weight:600;color:var(--dim)}
+.lc-v i{width:8px;height:8px;border-radius:50%}.lc-v u{text-decoration:none}
+.lc-v b{font-size:calc(19px*var(--ts));font-weight:800;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.lc-v em{font-style:normal;font-size:calc(11px*var(--ts));font-weight:700;color:var(--dim)}
+#menu #mBody .grid{grid-template-columns:repeat(4,1fr)!important;gap:4px!important}
+#menu #mBody .card .card{padding:6px 7px;gap:2px;box-shadow:none;background:rgba(120,125,135,.08);min-width:0}
+#menu #mBody section.card>.card .line{padding:0;min-height:0}
+#menu #mBody .card .card .big{font-size:calc(17px*var(--ts))!important;margin:0!important}
+#menu #mBody .card .card .small{font-size:calc(10.5px*var(--ts));line-height:1.25}
+#menu #mBody .bsell{gap:4px}
+#menu #mBody .bsell .cta{min-height:30px;padding:0 8px;font-size:calc(12px*var(--ts))}
 </style>
 </head><body>
 <div id="app">
@@ -662,6 +695,7 @@ body:not(.busmode) #busBar{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52
         <div class="rb"><div class="t"><i id="dC" style="background:var(--c)"></i></div><span>D</span></div>
         <div class="rb"><div class="t"><i id="dI" style="background:var(--i)"></i></div><span>I</span></div>
       </div>
+      <button class="pill firebtn" id="fireBtn" hidden aria-label="Lihat lokasi kebakaran"><svg class="ci" viewBox="0 0 24 24"><path d="M12.5 3c.6 3.4 5.5 5.2 5.5 10.5a6 6 0 01-12 0c0-2.4 1.1-4 2.4-5.2.3 1.6 1 2.4 1.9 2.5C9.8 7.8 10.6 5 12.5 3z"/></svg><b id="fireN">0</b><span>Lihat</span></button>
       <button class="pill warnbtn" id="warnBtn" hidden aria-label="Peringatan"><svg class="ci" viewBox="0 0 24 24"><path d="M12 4l9.5 16h-19z"/><path d="M12 10v4.5M12 17.2v.3"/></svg><b id="warnN">0</b></button>
     </div>
     <div id="warn" hidden></div>
@@ -731,7 +765,7 @@ body:not(.busmode) #busBar{bottom:calc(max(8px,env(safe-area-inset-bottom)) + 52
         <button data-t="city">Kota</button>
         <button data-t="set">Atur</button>
       </div>
-      <div id="mBody" style="display:grid;gap:14px"></div>
+      <div id="mBody"></div>
     </div>
   </div>
 </div>
@@ -772,13 +806,16 @@ const BLD = [null,
   { k: 'polisi', n: 'Pos Polisi', w: 1, h: 1, cost: 600, up: 9, unlock: 150, cov: 'police', r: 9, info: 'Menekan kejahatan di sekitarnya' },
   { k: 'pemadam', n: 'Pemadam', w: 1, h: 1, cost: 600, up: 9, unlock: 150, cov: 'fire', r: 9, info: 'Memadamkan kebakaran dan mencegahnya' },
   { k: 'klinik', n: 'Klinik', w: 1, h: 1, cost: 800, up: 11, unlock: 350, cov: 'health', r: 10, info: 'Warga lebih sehat dan bahagia' },
-  { k: 'sekolah', n: 'Sekolah', w: 1, h: 1, cost: 900, up: 11, unlock: 350, cov: 'school', r: 10, info: 'Menaikkan pendidikan dan nilai lahan' },
+  { k: 'sekolah', n: 'Sekolah Dasar', w: 1, h: 1, cost: 600, up: 11, unlock: 0, cov: 'school', r: 10, sch: 0, cap: 150, info: 'Syarat hunian naik ke tingkat 2' },
   { k: 'taman', n: 'Taman', w: 1, h: 1, cost: 120, up: 1, unlock: 50, cov: 'park', r: 5, info: 'Kebahagiaan dan nilai lahan naik' },
   { k: 'pltd', n: 'PLTD Diesel', w: 1, h: 1, cost: 700, up: 12, unlock: 0, power: 40, poll: 3, pr: 3, info: 'Listrik 40 MW, sedikit polusi' },
   { k: 'pltu', n: 'PLTU Batu Bara', w: 2, h: 2, cost: 4200, up: 70, unlock: 400, power: 420, poll: 9, pr: 7, info: 'Listrik 420 MW, polusi tinggi' },
   { k: 'plts', n: 'PLTS Surya', w: 2, h: 2, cost: 3200, up: 14, unlock: 600, power: 160, info: 'Listrik 160 MW, bersih' },
   { k: 'air', n: 'Menara Air', w: 1, h: 1, cost: 1200, up: 10, unlock: 120, water: 260, info: 'Pasokan air bersih 260 unit' },
-  { k: 'terminal', n: 'Terminal Bus', w: 2, h: 2, cost: 1200, up: 15, unlock: 0, info: 'Pusat pengaturan bus: halte, rute, armada, peta' }
+  { k: 'terminal', n: 'Terminal Bus', w: 2, h: 2, cost: 1200, up: 15, unlock: 0, info: 'Pusat pengaturan bus: halte, rute, armada, peta' },
+  { k: 'smp', n: 'Sekolah Menengah Pertama', w: 1, h: 1, cost: 1400, up: 20, unlock: 250, cov: 'school', r: 13, sch: 1, cap: 300, info: 'Syarat hunian naik ke tingkat 3' },
+  { k: 'sma', n: 'Sekolah Menengah Atas', w: 1, h: 1, cost: 2400, up: 32, unlock: 600, cov: 'school', r: 16, sch: 2, cap: 520, info: 'Syarat hunian naik ke tingkat 4' },
+  { k: 'univ', n: 'Universitas', w: 2, h: 2, cost: 3000, up: 40, unlock: 1000, info: 'Bangunan landmark, tanpa efek' }
 ];
 const TOOLS = {
   hand: { id: 'hand', mode: 'hand', n: 'Geser' },
@@ -790,13 +827,17 @@ const TOOLS = {
   bulldoze: { id: 'bulldoze', n: 'Bongkar', mode: 'paint', cost: 3, unlock: 0, info: 'Seret untuk membongkar' }
 };
 BLD.forEach((b, i) => { if (b) { b.id = i; TOOLS['b' + i] = { id: 'b' + i, n: b.n, mode: 'place', bld: i, cost: b.cost, unlock: b.unlock, info: b.info }; } });
-const CATS = { road: ['road', 'road2', 'b10'], zona: ['zr', 'zc', 'zi'], layanan: ['b1', 'b2', 'b3', 'b4', 'b5'], utilitas: ['b6', 'b7', 'b8', 'b9'] };
+const CATS = { road: ['road', 'road2', 'b10'], zona: ['zr', 'zc', 'zi'], layanan: ['b1', 'b2', 'b3', 'b4', 'b11', 'b12', 'b13', 'b5'], utilitas: ['b6', 'b7', 'b8', 'b9'] };
 const ZONE_NAME = { [T_R]: 'Hunian', [T_C]: 'Dagang', [T_I]: 'Industri' };
 
 let type = new Uint8Array(NN), lvl = new Uint8Array(NN), bid = new Uint8Array(NN), vr = new Uint8Array(NN);
-let terr = new Uint8Array(NN), org = new Int16Array(NN).fill(-1), fire = new Uint8Array(NN);
+let terr = new Uint8Array(NN), org = new Int32Array(NN).fill(-1), fire = new Uint8Array(NN);
 const mg = new Uint8Array(NN);
 const covQ = { police: new Uint8Array(NN), fire: new Uint8Array(NN), health: new Uint8Array(NN), school: new Uint8Array(NN), park: new Uint8Array(NN) };
+const sch = [new Uint8Array(NN), new Uint8Array(NN), new Uint8Array(NN)], schN = new Map();
+const perluJalan = b => !!b.cov && b.cov !== 'park';
+function adaJalan(o) { const b = BLD[bid[o]]; for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) if (acc[o + dy * N + dx]) return true; return false; }
+const SHOP_NEED = .4; /* lowongan toko yang dibutuhkan per penduduk (dulu .28) */
 const cov = { police: new Uint8Array(NN), fire: new Uint8Array(NN), health: new Uint8Array(NN), school: new Uint8Array(NN), park: new Uint8Array(NN) };
 const poll = new Uint8Array(NN), acc = new Uint8Array(NN), landv = new Uint8Array(NN);
 const trf = new Float32Array(NN), zjam = new Float32Array(NN), trfTmp = new Float32Array(NN);
@@ -1107,7 +1148,7 @@ function bulldoze(x, y) {
   if (type[i] === T_GRASS) { if (terr[i] === G_TREE) { terr[i] = G_LAND; touch(); return 0.01; } return 0; }
   if (S.money < 3) return fail('Kas tidak cukup');
   S.money -= 3;
-  if (type[i] === T_B) clearBuildingAt(i); else { splitBlock(i); type[i] = T_GRASS; lvl[i] = 0; fire[i] = 0; if (terr[i] === G_WATER) hgt[i] = 0; }
+  if (type[i] === T_B) clearBuildingAt(i); else if (mg[i]) { for (const j of mgTiles(i)) { mg[j] = 0; type[j] = T_GRASS; lvl[j] = 0; fire[j] = 0; consAt.delete(j); abandonAt.delete(j); } } else { splitBlock(i); type[i] = T_GRASS; lvl[i] = 0; fire[i] = 0; if (terr[i] === G_WATER) hgt[i] = 0; }
   touch();
   return 3;
 }
@@ -3607,8 +3648,17 @@ function terminalBus(v) {
   for (const x of [-.86, -.58, .6, .86]) m.tree(x, .9, .06, '#4d9a4f');
   return m;
 }
+function universitas() {
+  const m = M3(), W = '#f1ece0', A = '#8c3f35', A2 = '#6f3029'; m.max = 2; bigLot(m, 2, '#cfc6b2');
+  vol(m, -.88, -.88, .88, -.44, 26, W, A); vol(m, -.88, -.44, -.5, .5, 20, W, A); vol(m, .5, -.44, .88, .5, 20, W, A);
+  pita(m, 'l', -.44, -.46, .46, 4, 20, 7); pita(m, 'l', .5, -.84, -.54, 4, 15, 3); pita(m, 'l', .5, .54, .84, 4, 15, 3); pita(m, 'r', .88, -.38, .44, 4, 15, 5);
+  m.box(-.18, -.72, 26, .18, -.46, 52, W, { cast: true }); hip(m, -.18, -.72, .18, -.46, 52, 16, A, A2);
+  hamparan(m, -.44, -.3, .44, .82, .9, '#74b35a'); hamparan(m, -.08, -.44, .08, .92, 1, '#ded6c4');
+  for (const [x, y] of [[-.3, -.14], [.3, -.14], [-.3, .22], [.3, .22], [-.3, .6], [.3, .6], [-.74, .74], [.74, .74]]) m.tree(x, y, .075, '#4d9a4f');
+  return m;
+}
 const terminalB = () => terminalBus(0), terminalC = () => terminalBus(1);
-const VARB = { terminal: [terminalB, terminalC], polisi: [polPos, polSek, polKantor], pemadam: [damkarGarasi, damkarModern, damkarMenara], klinik: [klinikTeal, klinikPuskesmas, klinikModern], sekolah: [sekolahSD, sekolahSMP, sekolahSMA], taman: [tamanAir, tamanMain, tamanKolam, tamanLapangan], pltd: [pltdGudang, pltdGenset, pltdBata], pltu: [pltuBoiler, pltuPendingin], plts: [pltsPetak, pltsBaris], air: [airBola, airTabung, airBeton] };
+const VARB = { terminal: [terminalB, terminalC], polisi: [polPos, polSek, polKantor], pemadam: [damkarGarasi, damkarModern, damkarMenara], klinik: [klinikTeal, klinikPuskesmas, klinikModern], sekolah: [sekolahSD], smp: [sekolahSMP], sma: [sekolahSMA], univ: [universitas], taman: [tamanAir, tamanMain, tamanKolam, tamanLapangan], pltd: [pltdGudang, pltdGenset, pltdBata], pltu: [pltuBoiler, pltuPendingin], plts: [pltsPetak, pltsBaris], air: [airBola, airTabung, airBeton] };
 const ASAPB = { pltd: [[[.24, -.26, 42]], [[-.26, -.29, 32], [-.26, -.01, 32]], [[.34, -.32, 50]]], pltu: [[[-.56, -.72, 94], [-.18, -.72, 86]], [[-.56, -.56, 66], [.16, -.62, 66], [.72, -.24, 80]]] };
 /* ---------- uji 34: Dagang tingkat 2, empat model baru pengganti gambar lama berpapan ---------- */
 function tokoSayap(v) {
@@ -3821,7 +3871,7 @@ const DRAWERS = {
   R1: [1, 48, drawM3R1b, 1], R2: [1, 56, campur(drawR2, { 0: rumahKopel, 2: rusunTeras, 4: rumahHalaman, 6: townhouseModern, 1: clusterModel, 3: rusunLimasan, 5: rumahMewah, 7: clusterModel }), 2], R3: [1, 88, drawM3R3b, 1], C1: [1, 48, drawM3C1, 1], C2: [1, 64, (g, ax, ay, v, lt) => m3render(g, ax, ay, (TOKO_L2[v] || [rukoModel, gonjongModel, hotelModel, bankModel][v >> 1])(v), lt), 2], C3: [1, 110, campur(drawC3, { 0: kantorFin, 2: kantorSudutBulat, 4: toserbaKubah, 6: kantorUndak, 1: kantorSerong, 3: hotelTinggiModel, 5: bioskopModel, 7: kantorBataModel }), 2],
   I1: [1, 52, (g, ax, ay, v, lt) => m3render(g, ax, ay, IND1[v](v), lt), 1], I2: [1, 80, (g, ax, ay, v, lt) => m3render(g, ax, ay, IND2[v](v), lt), 1], I3: [1, 74, (g, ax, ay, v, lt) => m3render(g, ax, ay, IND3[v % 4](v), lt), 1]
 };
-const BH = { terminal: 66, polisi: 72, pemadam: 80, klinik: 68, sekolah: 68, taman: 58, pltd: 64, pltu: 112, plts: 40, air: 82 };
+const BH = { terminal: 66, polisi: 72, pemadam: 80, klinik: 68, sekolah: 68, smp: 68, sma: 68, univ: 84, taman: 58, pltd: 64, pltu: 112, plts: 40, air: 82 };
 const zsM = [], bsM = [], tsM = [], dsM = [];
 /* uji 28: saat bayangan matahari aktif, bangunan dipanggang tanpa bayangan miring yang diam, supaya tidak tampak bayangan ganda */
 let sunWas = false;
@@ -3849,6 +3899,22 @@ const DIRS = [[1, 0], [-1, 0], [0, 1], [0, -1]];
 
 function fxAdd(i, kind) { fx.push({ x: i % N, y: (i / N) | 0, t: 0, life: kind === 'coin' ? 1 : .7, kind }); }
 
+function sekolahKursi() {
+  for (const a of sch) a.fill(0); schN.clear();
+  for (let i = 0; i < NN; i++) {
+    if (type[i] !== T_B || org[i] !== i) continue;
+    const b = BLD[bid[i]]; if (b.sch === undefined || !adaJalan(i)) continue;
+    const s = sch[b.sch], x = i % N, y = (i / N) | 0; let used = 0;
+    for (let d = 0; d <= b.r; d++) for (let dx = -d; dx <= d; dx++) for (const dy of Math.abs(dx) === d ? [0] : [d - Math.abs(dx), Math.abs(dx) - d]) {
+      if (!inb(x + dx, y + dy)) continue;
+      const j = (y + dy) * N + x + dx; if (type[j] !== T_R || s[j]) continue;
+      const p = lvl[j] ? capOf(j) * .2 : 0; if (used + p > b.cap) continue;
+      s[j] = 1; used += p;
+    }
+    schN.set(i, Math.round(used));
+  }
+  for (let i = 0; i < NN; i++) if (mg[i] && mgA(i) === i) { const t = mgTiles(i); for (const s of sch) { let v = 0; for (const j of t) v |= s[j]; for (const j of t) s[j] = v; } }
+}
 function recalcMaps() {
   dirty.maps = false;
   fixBlocks();
@@ -3876,7 +3942,7 @@ function recalcMaps() {
     const t = type[i], x = i % N, y = (i / N) | 0;
     if (t === T_B && org[i] === i) {
       const b = BLD[bid[i]];
-      if (b.cov) {
+      if (b.cov && (!perluJalan(b) || adaJalan(i))) {
         const cx0 = x + (b.w - 1 >> 1), cy0 = y + (b.h - 1 >> 1), qa = covQ[b.cov];
         stamp(cov[b.cov], cx0, cy0, b.r, 1);
         for (let dy = -b.r; dy <= b.r; dy++) for (let dx = -b.r + Math.abs(dy); dx <= b.r - Math.abs(dy); dx++) {
@@ -3887,6 +3953,7 @@ function recalcMaps() {
       if (b.poll) stamp(poll, x, y, b.pr, b.poll * 24);
     } else if (t === T_I && lvl[i]) stamp(poll, x, y, 3 + lvl[i], 26 * lvl[i]);
   }
+  sekolahKursi();
   let lvSum = 0, lvN = 0, svc = { police: 0, fire: 0, health: 0, school: 0, park: 0 }, pl = 0, rN = 0;
   for (let i = 0; i < NN; i++) {
     let v = 38 + (acc[i] ? 8 : -10) + (cov.park[i] ? 22 : 0) + (cov.school[i] ? 10 : 0) + (cov.health[i] ? 8 : 0) + (cov.police[i] ? 8 : 0) + (cov.fire[i] ? 4 : 0) - poll[i] * .35;
@@ -3992,7 +4059,7 @@ function computeStats() {
   const lab = D.labor;
   D.demand = [
     clamp((D.jobs - lab) / (D.jobs + 40) * 1.4 + .2 * (S.happy - .5) * 2 + .15 - (tx[0] - 9) * .04, -1, 1),
-    clamp((D.pop * .28 - Cc) / (D.pop * .28 + 30) * 1.3 + .1 + (S.pol.wisata ? .1 : 0) - (tx[1] - 9) * .04, -1, 1),
+    clamp((D.pop * SHOP_NEED - Cc) / (D.pop * SHOP_NEED + 30) * 1.3 + .1 + (S.pol.wisata ? .1 : 0) - (tx[1] - 9) * .04, -1, 1),
     clamp((lab - D.jobs) / (lab + 40) * 1.2 + .12 - (tx[2] - 9) * .04, -1, 1)
   ];
   const shortM = (!D.powerOk ? .3 : 1) * (!D.waterOk ? .6 : 1);
@@ -4072,7 +4139,7 @@ function grow() {
       const svc = (cov.police[i] ? 1 : 0) + (cov.fire[i] ? 1 : 0) + (cov.health[i] ? 1 : 0) + (cov.school[i] ? 1 : 0);
       const need = L === 3 ? 4 : L === 1 ? (t === T_I ? 0 : 1) : (t === T_I ? 1 : 2);
       const lvOk = t === T_I || landv[i] >= (L === 1 ? 44 : L === 2 ? 56 : 70);
-      if (svc >= need && lvOk && (L < 3 || Math.random() < .5)) levelUp(i);
+      if (svc >= need && lvOk && (t !== T_R || sch[L - 1][i]) && (L < 3 || Math.random() < .5)) levelUp(i);
     }
     /* bangunan tingkat 3-4 dari kota lama yang masih 1 petak: melebar bila lahannya ada */
     if (!bad && !mg[i] && BSIZE[t][lvl[i]] > 1 && Math.random() < .08) { const a = findSpot(i, BSIZE[t][lvl[i]], lvl[i]); if (a >= 0) { mergeAt(a, BSIZE[t][lvl[i]], lvl[i]); continue; } }
@@ -4082,6 +4149,7 @@ function grow() {
 
 function fireTick() {
   if (S.maxPop < 100) { D.fires = 0; return; }
+  fireCallTick();
   const ign = [];
   let nf = 0;
   for (let i = 0; i < NN; i++) {
@@ -4138,7 +4206,7 @@ function demandWhy() {
   if (aR > .1) out[0].push('lowongan kerja belum terisi'); else if (aR < -.1) out[0].push('pengangguran tinggi');
   if (bR > .05) out[0].push('warga bahagia'); else if (bR < -.05) out[0].push('warga kurang bahagia');
   if (eR < -.05) out[0].push('pajak hunian tinggi'); else if (eR > .05) out[0].push('pajak hunian rendah');
-  const aC = (D.pop * .28 - D.Ccap) / (D.pop * .28 + 30) * 1.3, eC = -(tx[1] - 9) * .04;
+  const aC = (D.pop * SHOP_NEED - D.Ccap) / (D.pop * SHOP_NEED + 30) * 1.3, eC = -(tx[1] - 9) * .04;
   if (aC > .1) out[1].push('warga butuh lebih banyak toko'); else if (aC < -.1) out[1].push('toko sudah melebihi kebutuhan warga');
   if (eC < -.05) out[1].push('pajak dagang tinggi'); else if (eC > .05) out[1].push('pajak dagang rendah');
   if (S.pol.wisata) out[1].push('kebijakan wisata');
@@ -4241,6 +4309,7 @@ function dayTick() {
   grow();
   fireTick();
   if (S.day % 30 === 0) {
+    sekolahKursi(); /* kursi sekolah mengikuti hunian yang tumbuh */
     if (S.loans.length) {
       for (const l of S.loans) { l.rem = Math.max(0, l.rem - l.amt / LOAN_TERM); l.left--; }
       S.loans = S.loans.filter(l => l.left > 0 && l.rem > 1);
@@ -4286,11 +4355,161 @@ function pickKind() {
 /* fase lampu lalu lintas: [sumbu X, sumbu Y], 0 hijau 1 kuning 2 merah; dipakai gambar dan mobil */
 function sigPhase() { const ph = (tms % 10) / 10; return [ph < .42 ? 0 : ph < .5 ? 1 : 2, ph < .5 ? 2 : ph < .92 ? 0 : 1]; }
 const isInter = (x, y) => isRoad(x + 1, y) + isRoad(x - 1, y) + isRoad(x, y + 1) + isRoad(x, y - 1) >= 3 && !hgt[y * N + x];
+/* ===== uji 49: kebakaran terlihat jelas (api besar, asap, penanda) dan damkar bisa dipanggil ===== */
+const fireCall = new Map(); /* petak induk → sisa hari sampai padam */
+let fireGroups = [], fireGroupAt = -9, fireJump = 0, fireShown = -1;
+const fireArt = { flame: [], smoke: null, badge: null, called: null };
+/* semua petak milik satu bangunan (bangunan khusus besar atau zona bergabung) */
+function wholeTiles(i) {
+  if (type[i] === T_B && org[i] >= 0) {
+    const o = org[i], b = BLD[bid[o]], out = [];
+    for (let dy = 0; dy < b.h; dy++) for (let dx = 0; dx < b.w; dx++) out.push(o + dy * N + dx);
+    return out;
+  }
+  return mg[i] ? mgTiles(i) : [i];
+}
+const fireAnchor = i => type[i] === T_B && org[i] >= 0 ? org[i] : mgA(i);
+const fireTilesOf = a => wholeTiles(a).filter(j => fire[j]);
+function fireList() {
+  if (Math.abs(tms - fireGroupAt) < .35) return fireGroups;
+  fireGroupAt = tms;
+  const seen = new Set(); fireGroups = [];
+  for (let i = 0; i < NN; i++) {
+    if (!fire[i]) continue;
+    const a = fireAnchor(i); if (seen.has(a)) continue; seen.add(a);
+    const ts = wholeTiles(a), n = Math.max(1, Math.round(Math.sqrt(ts.length)));
+    let x = 0, y = 0;
+    for (const j of ts) { x += pxOf(j % N, (j / N) | 0); y += pyH(j % N, (j / N) | 0) + TH / 2; }
+    /* tinggi diambil dari gambar bangunannya sendiri supaya api dan penanda menempel */
+    const sp = type[a] === T_B ? bldSprite(bid[a], vr[a]) : mg[a] ? bigSprite(type[a], lvl[a], vr[a]) : zoneSprite(type[a], lvl[a], vr[a]);
+    const h = clamp(sp && sp.ay ? sp.ay * .8 : 36, 24, 120);
+    fireGroups.push({ a, n, h, x: x / ts.length, y: y / ts.length });
+  }
+  return fireGroups;
+}
+function fireBake() {
+  const mk = (w, h) => { const c = document.createElement('canvas'); c.width = w; c.height = h; return [c, c.getContext('2d', { willReadFrequently: true })]; };
+  for (let f = 0; f < 8; f++) {
+    const [c, g] = mk(48, 72), ph = f / 8 * Math.PI * 2;
+    const tongue = (cx, w, h, col, k) => {
+      const sway = Math.sin(ph + k) * 5, top = 70 - h * (.85 + .15 * Math.sin(ph * 2 + k));
+      g.fillStyle = col; g.beginPath(); g.moveTo(cx - w, 62);
+      g.bezierCurveTo(cx - w, 46, cx - w * .3 + sway, top + h * .35, cx + sway, top);
+      g.bezierCurveTo(cx + w * .25 + sway, top + h * .35, cx + w, 46, cx + w, 62);
+      g.quadraticCurveTo(cx, 76, cx - w, 62); g.fill();
+    };
+    tongue(15, 11, 44, '#d9321f', 2); tongue(34, 11, 40, '#d9321f', 4); tongue(24, 17, 68, '#e8481f', 0);
+    tongue(24, 12, 50, '#ff8a1e', 1); tongue(24, 8, 32, '#ffc92e', 3); tongue(24, 4, 18, '#fff3b0', 5);
+    fireArt.flame.push(c);
+  }
+  {
+    /* gumpalan pekat bertepi tegas: gradasi halus nyaris tak terlihat di layar */
+    const [c, g] = mk(48, 48);
+    const puffs = (col, list) => { g.fillStyle = col; for (const [x, y, r] of list) { g.beginPath(); g.arc(x, y, r, 0, 6.3); g.fill(); } };
+    puffs('#3d393b', [[16, 28, 13], [30, 30, 14], [24, 17, 13], [35, 21, 10], [12, 19, 8]]);
+    puffs('#5c575a', [[16, 25, 9], [29, 25, 10], [23, 15, 9]]);
+    puffs('#7c767a', [[20, 13, 5], [31, 21, 4]]);
+    fireArt.smoke = c;
+  }
+  for (const [key, col] of [['badge', '#e02c1c'], ['called', '#1d6fd6']]) {
+    const [c, g] = mk(64, 80);
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(32, 78); g.lineTo(16, 52); g.lineTo(48, 52); g.closePath(); g.fill();
+    g.beginPath(); g.arc(32, 32, 30, 0, 6.3); g.fill();
+    g.fillStyle = col; g.beginPath(); g.arc(32, 32, 25, 0, 6.3); g.fill();
+    g.fillStyle = '#fff'; g.beginPath(); g.moveTo(33, 12);
+    g.bezierCurveTo(36, 22, 47, 26, 45, 38); g.bezierCurveTo(44, 46, 38, 50, 32, 50); g.bezierCurveTo(24, 50, 18, 45, 18, 37);
+    g.bezierCurveTo(18, 31, 21, 27, 24, 24); g.bezierCurveTo(25, 29, 27, 31, 29, 31); g.bezierCurveTo(28, 23, 30, 17, 33, 12); g.fill();
+    g.fillStyle = col; g.beginPath(); g.moveTo(32, 32); g.bezierCurveTo(38, 38, 40, 46, 32, 47); g.bezierCurveTo(25, 46, 26, 39, 32, 32); g.fill();
+    fireArt[key] = c;
+  }
+}
+const fireBadgeBox = []; /* [x, y, r, petak] dalam piksel kanvas, untuk ketukan */
+function fireImg(c, x, y, w, h, al) {
+  x = Math.round(x); y = Math.round(y); w = Math.max(1, Math.round(w)); h = Math.max(1, Math.round(h));
+  if (SG.used && SG.img(c, x, y, w, h, al, 0, true)) return;
+  SG.ov = true; ctx.save(); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.globalAlpha = al; ctx.imageSmoothingEnabled = true; ctx.drawImage(c, x, y, w, h); ctx.restore();
+}
+/* digambar setelah semua bangunan, jadi tidak pernah tertutup gedung di depannya */
+function drawFireMarks() {
+  const list = fireList(), show = state === 'play' && !photo && !busMode && !PT.demo;
+  if (fireShown !== (show ? list.length : 0)) {
+    fireShown = show ? list.length : 0; const b = $('fireBtn'); b.hidden = !fireShown; $('fireN').textContent = fireShown;
+  }
+  fireBadgeBox.length = 0;
+  if (!show || !list.length) return;
+  if (!fireArt.badge) fireBake();
+  const margin = 120 * dpr, px = cv.width / Math.max(1, vw);
+  for (const g of list) {
+    if (!fire[g.a] && !fireTilesOf(g.a).length) continue;
+    const X = bK * (g.x - cam.x) + offX, Y = bK * (g.y - cam.y) + offY;
+    if (X < -margin || X > cv.width + margin || Y < -margin || Y > cv.height + margin * 2) continue;
+    /* ukuran mengikuti zoom, tetapi tidak pernah lebih kecil dari batas yang masih terlihat di layar HP */
+    const u = Math.max(bK, .9 * px), fw = 24 * u, fh = 36 * u, f = (tms * 10 + g.a) | 0;
+    for (let k = 0; k < 3; k++) {
+      const t = (((tms * .35 + g.a * .13 + k / 3) % 1) + 1) % 1, s = (16 + 30 * t) * u * (1 + .25 * (g.n - 1));
+      fireImg(fireArt.smoke, X + Math.sin(t * 4 + k * 2) * 6 * u + (12 + t * 34) * u - s / 2, Y - g.h * .75 * bK - t * 74 * u - s / 2, s, s, .9 * (1 - t * t));
+    }
+    const sx = 13 * g.n * bK;
+    for (const [dx, dy, m, o] of [[-1, .22, .8, 3], [1, .3, .75, 5], [0, .55, 1.15, 0]]) {
+      const w = fw * m * (1 + .2 * (g.n - 1)), h = fh * m * (1 + .2 * (g.n - 1));
+      fireImg(fireArt.flame[(f + o) & 7], X + dx * sx - w / 2, Y - g.h * dy * bK - h * .82, w, h, 1);
+    }
+    const bob = Math.sin(tms * 5 + g.a) * 2 * px, bw = (27 + 2.5 * Math.sin(tms * 6)) * px, bh = bw * 1.25;
+    const top = Math.max(Y - .55 * g.h * bK - fh * (.9 + .2 * (g.n - 1)), bh + 4 * px) + bob; /* ujung penanda menyentuh pucuk api */
+    fireImg(fireCall.has(g.a) ? fireArt.called : fireArt.badge, X - bw / 2, top - bh, bw, bh, 1);
+    fireBadgeBox.push([X, top - bh * .6, bw * .8, g.a]);
+  }
+}
+function fireHit(sx, sy) {
+  const px = cv.width / Math.max(1, vw);
+  for (const [x, y, r, a] of fireBadgeBox) if (Math.hypot(sx * px - x, sy * px - y) <= r) return a;
+  return -1;
+}
+function fireFocus() {
+  const list = fireList(); if (!list.length) return;
+  const g = list[fireJump++ % list.length];
+  cam.z = snapZ(Math.max(cam.z, 1.1)); zTarget = null; cam.x = g.x; cam.y = g.y - 10; clampCam();
+  showInfo(g.a); snd('tap');
+}
+function fireStation(a) {
+  const id = BLD.findIndex(b => b && b.k === 'pemadam'), x = a % N, y = (a / N) | 0;
+  let best = -1, bd = 1e9;
+  for (let i = 0; i < NN; i++) if (type[i] === T_B && bid[i] === id && org[i] === i && !fire[i] && acc[i]) {
+    const d = Math.abs(i % N - x) + Math.abs(((i / N) | 0) - y); if (d < bd) { bd = d; best = i; }
+  }
+  return best < 0 ? null : { i: best, d: bd };
+}
+function callFire(a) {
+  if (fireCall.has(a) || !fireTilesOf(a).length) return;
+  const st = fireStation(a);
+  if (!st) { toast('Belum ada Pos Pemadam yang terhubung jalan', 'bad'); snd('err'); return; }
+  const days = Math.min(4, 1 + Math.ceil(st.d / 32));
+  fireCall.set(a, days);
+  for (const j of fireTilesOf(a)) fire[j] = Math.max(fire[j], days + 2); /* tidak habis terbakar selama damkar di jalan */
+  /* truk berangkat dari jalan terdekat dengan pos */
+  const sx = st.i % N, sy = (st.i / N) | 0;
+  out: for (let r = 1; r <= 3; r++) for (let dy = -r; dy <= r; dy++) for (let dx = -r; dx <= r; dx++) {
+    const x = sx + dx, y = sy + dy; if (!inb(x, y) || type[y * N + x] !== T_ROAD) continue;
+    const nb = roadNbrs(x, y, -1, -1); if (!nb.length) continue;
+    cars.unshift({ x, y, tx: nb[0][0], ty: nb[0][1], px: -1, py: -1, t: 0, spd: 2.4, col: '#d8382c', kind: 'damkar' }); break out;
+  }
+  fireGroupAt = -9;
+  toast('Damkar berangkat, padam dalam ' + days + ' hari', 'good'); snd('build');
+}
+/* dipanggil sekali per hari, sebelum api mengurangi umur bangunan */
+function fireCallTick() {
+  for (const [a, left] of fireCall) {
+    const ts = fireTilesOf(a);
+    if (!ts.length) { fireCall.delete(a); continue; }
+    if (left <= 1) { for (const j of ts) fire[j] = 0; fireCall.delete(a); fireGroupAt = -9; dirty.save = true; toast('Api dipadamkan damkar', 'good'); }
+    else { fireCall.set(a, left - 1); for (const j of ts) fire[j] = Math.max(fire[j], left + 1); }
+  }
+}
 let fireTiles = [], fireScan = -9;
 function nearestFire(x, y) {
   if (tms - fireScan > 1) { fireScan = tms; fireTiles = []; for (let i = 0; i < NN; i++) if (fire[i]) fireTiles.push(i); }
   let best = null, bd = 1e9;
-  for (const i of fireTiles) { const d = Math.abs(i % N - x) + Math.abs(((i / N) | 0) - y); if (d < bd) { bd = d; best = i; } }
+  for (const i of fireTiles) { if (fireCall.size && !fireCall.has(fireAnchor(i))) continue; const d = Math.abs(i % N - x) + Math.abs(((i / N) | 0) - y); if (d < bd) { bd = d; best = i; } }
   return best === null ? null : [best % N, (best / N) | 0, bd];
 }
 /* jalur di dalam satu petak: dari titik tengah sisi masuk ke titik tengah sisi keluar (lurus, busur, atau garis tikungan diagonal
@@ -4302,8 +4521,8 @@ function tilePath(x, y, ax, ay, bx, by, s) {
   if (din[0] === -dout[0] && din[1] === -dout[1]) din = dout;
   const m0 = [.5 - din[0] * .5, .5 - din[1] * .5], m1 = [.5 + dout[0] * .5, .5 + dout[1] * .5];
   if (din[0] === dout[0] && din[1] === dout[1]) return [x + m0[0] + (m1[0] - m0[0]) * s, y + m0[1] + (m1[1] - m0[1]) * s, dout[0], dout[1], 0];
-  const bd = bendOf(x, y);
-  if (bd && diagBend(x, y, bd.h, bd.v)) { const tx = m1[0] - m0[0], ty = m1[1] - m0[1]; return [x + m0[0] + tx * s, y + m0[1] + ty * s, tx, ty, 1]; }
+  const ph = din[0] ? -din[0] : dout[0], pv = din[1] ? -din[1] : dout[1];
+  if (din[0] * dout[0] + din[1] * dout[1] === 0 && diagMask(x, y) >> ((ph > 0 ? 0 : 2) + (pv > 0 ? 0 : 1)) & 1) { const tx = m1[0] - m0[0], ty = m1[1] - m0[1]; return [x + m0[0] + tx * s, y + m0[1] + ty * s, tx, ty, 1]; }
   const cu = din[0] !== 0 ? .5 - din[0] * .5 : .5 + dout[0] * .5, cv = din[1] !== 0 ? .5 - din[1] * .5 : .5 + dout[1] * .5;
   const a0 = Math.atan2(m0[1] - cv, m0[0] - cu), a1 = Math.atan2(m1[1] - cv, m1[0] - cu);
   let d = a1 - a0; while (d > Math.PI) d -= 2 * Math.PI; while (d < -Math.PI) d += 2 * Math.PI;
@@ -4812,7 +5031,7 @@ function drawTransitionBend(x,y,px,py,e,s,big) {
 }
 function drawBend(x, y, px, py, e, s, big) {
   const hx = e ? 1 : -1, vy = s ? 1 : -1;
-  if (diagBend(x, y, hx, vy)) { drawDiagBend(px, py, e, s, big); return; }
+  if (diagMask(x, y)) { drawDiagBend(px, py, e, s, big); return; }
   // If exactly one side continues into the diagonal-bend chain, this is the transition tile.
   const a = bendOf(x + hx, y), b = bendOf(x, y + vy);
   const aContinues = !!(a && a.h === -hx && a.v === -vy);
@@ -5109,7 +5328,32 @@ function hsuf(x, y) {
   const dE = h - (x + 1 < N ? hgt[i + 1] : 0), dS = h - (y + 1 < N ? hgt[i + N] : 0);
   return 'H' + h + (dE > 0 ? dE : 0) + (dS > 0 ? dS : 0);
 }
-function diagCode(x, y) { const b = bendOf(x, y); return b && diagBend(x, y, b.h, b.v) ? 'D' : ''; }
+/* uji 50: arah diagonal yang dilalui tiap petak jalan, termasuk petak persimpangan. bit0 E+S, bit1 E+N, bit2 W+S, bit3 W+N */
+const DG_PAIR = [[1, 1], [1, -1], [-1, 1], [-1, -1]];
+const diagCore = (x, y) => { const b = bendOf(x, y); return b && diagBend(x, y, b.h, b.v) ? b : null; };
+/* rantai berundak ke satu arah harus mencapai belokan diagonal murni (langkah bergantian a lalu b) */
+function diagReach(x, y, a, b) {
+  let tx = x + a[0], ty = y + a[1];
+  for (let k = 0; k < 12; k++) {
+    const s = k & 1 ? a : b, nx = tx + s[0], ny = ty + s[1];
+    if (!isRoad(tx, ty) || !isRoad(nx, ny)) return false;
+    if (diagCore(tx, ty)) return true;
+    tx = nx; ty = ny;
+  }
+  return false;
+}
+function diagMask(x, y) {
+  if (!isRoad(x, y)) return 0;
+  const c = diagCore(x, y);
+  if (c) return 1 << ((c.h > 0 ? 0 : 2) + (c.v > 0 ? 0 : 1));
+  let m = 0;
+  for (let p = 0; p < 4; p++) {
+    const [h, v] = DG_PAIR[p];
+    if (isRoad(x + h, y) && isRoad(x, y + v) && diagReach(x, y, [h, 0], [0, -v]) && diagReach(x, y, [0, v], [-h, 0])) m |= 1 << p;
+  }
+  return m;
+}
+function diagCode(x, y) { const m = diagMask(x, y); return m ? 'D' + m : ''; }
 function roadTransitionCode(x,y) {
   const b = bendOf(x,y); if (!b) return '';
   const a = bendOf(x + b.h, y), c = bendOf(x, y + b.v);
@@ -6066,22 +6310,33 @@ function setVignette(on) {
 const PLAN_COL = { 0: 'rgba(70,235,110,.6)', 1: 'rgba(70,235,110,.22)', 2: 'rgba(255,90,70,.62)', 3: 'rgba(160,165,175,.55)' };
 /* petak jalan berwarna dan bernomor: hijau = kas cukup, kuning = kurang, biru = jembatan, putih pudar = jalan yang sudah ada */
 function drawRays(p, z) {
-  const step = z >= .75 ? 1 : z >= .5 ? 2 : 5, pulse = .5 + .5 * Math.sin(tms * 4);
-  for (const tiles of p.dirs) for (let k = 1; k < tiles.length; k++) {
-    const t = tiles[k], px = pxOf(t.x, t.y), py = pyH(t.x, t.y);
-    let col, edge = null;
-    if (t.s === 1) col = 'rgba(235,240,248,.22)';
-    else if (t.s === 3) { col = t.tgt ? 'rgba(244,196,48,.62)' : 'rgba(244,196,48,.3)'; edge = t.tgt ? 'rgba(255,236,150,.8)' : null; }
-    else if (t.br) { col = t.tgt ? 'rgba(79,176,255,.62)' : 'rgba(79,176,255,.32)'; edge = t.tgt ? 'rgba(190,226,255,.85)' : null; }
-    else { col = t.tgt ? 'rgba(70,235,110,' + (.5 + .12 * pulse) + ')' : 'rgba(70,235,110,.28)'; edge = t.tgt ? 'rgba(220,255,230,.8)' : null; }
-    diamond(px, py, col, edge);
+  /* uji 50: satu garis lurus per arah, titik di tiap petak yang bisa disentuh, angka hanya kelipatan genap */
+  const base = z >= .75 ? 2 : z >= .5 ? 4 : 10, col = t => t.s === 1 ? '#e8eef6' : t.s === 3 ? '#f4c430' : t.br ? '#4fb0ff' : '#46eb6e';
+  const cx = t => pxOf(t.x, t.y), cy = t => pyH(t.x, t.y) + TH / 2, o = { x: p.a[0], y: p.a[1] };
+  ctx.save(); ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  for (const pass of [0, 1]) for (const tiles of p.dirs) {
+    let q = o;
+    for (const t of tiles) {
+      if (!t.tgt) continue;
+      ctx.beginPath(); ctx.moveTo(cx(q), cy(q)); ctx.lineTo(cx(t), cy(t));
+      ctx.lineWidth = (pass ? 3 : 5.5) / z; ctx.strokeStyle = pass ? col(t) : 'rgba(12,16,22,.6)'; ctx.stroke(); q = t;
+    }
   }
-  ctx.font = '800 ' + (11 / z) + 'px "Plus Jakarta Sans",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineJoin = 'round';
-  for (const tiles of p.dirs) for (let k = 1; k < tiles.length; k++) {
-    const t = tiles[k]; if (!t.tgt || t.lab % step) continue;
-    const px = pxOf(t.x, t.y), py = pyH(t.x, t.y) + TH / 2;
-    ctx.lineWidth = 3 / z; ctx.strokeStyle = 'rgba(0,0,0,.75)'; ctx.strokeText(String(t.lab), px, py); ctx.fillStyle = t.s === 3 ? '#fff3b0' : '#fff'; ctx.fillText(String(t.lab), px, py);
+  for (const tiles of p.dirs) for (const t of tiles) {
+    if (!t.tgt) continue;
+    ctx.beginPath(); ctx.arc(cx(t), cy(t), 3 / z, 0, TAU); ctx.fillStyle = '#fff'; ctx.fill(); ctx.lineWidth = 1.5 / z; ctx.strokeStyle = col(t); ctx.stroke();
   }
+  ctx.font = '800 ' + (10.5 / z) + 'px "Plus Jakarta Sans",sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  for (const tiles of p.dirs) {
+    const step = tiles.length > 1 && !tiles[1].tgt ? base * 2 : base; /* arah miring: satu langkah = 2 petak */
+    for (const t of tiles) {
+      if (!t.tgt || t.lab % step) continue;
+      const x = cx(t), y = cy(t), w = Math.max(17, ctx.measureText(String(t.lab)).width * z + 10) / z, h = 15 / z;
+      ctx.beginPath(); ctx.roundRect(x - w / 2, y - h / 2, w, h, h / 2); ctx.fillStyle = 'rgba(255,255,255,.96)'; ctx.fill();
+      ctx.lineWidth = 2 / z; ctx.strokeStyle = col(t); ctx.stroke(); ctx.fillStyle = '#14171c'; ctx.fillText(String(t.lab), x, y + .5 / z);
+    }
+  }
+  ctx.restore();
   const ax = pxOf(p.a[0], p.a[1]), ay = pyH(p.a[0], p.a[1]);
   quadUV(ax, ay, .1, .1, .9, .9, '#14171c');
   quadUV(ax, ay, .1, .1, .5, .5, '#f4f5f7'); quadUV(ax, ay, .5, .5, .9, .9, '#f4f5f7');
@@ -6108,6 +6363,10 @@ function drawPlan(x0, y0, x1, y1) {
     const x = i % N, y = (i / N) | 0; if (x < x0 || x > x1 || y < y0 || y > y1) continue;
     if (kind === 'cov') { const t = clamp((q - .3) / .7, 0, 1); diamond(pxOf(x, y), pyH(x, y), 'hsla(' + Math.round(t * 120) + ',85%,50%,' + (.2 + .32 * q) + ')'); }
     else diamond(pxOf(x, y), pyH(x, y), 'rgba(235,70,40,' + (.1 + .5 * q) + ')');
+  }
+  if (tl.id === 'bulldoze' && p.tiles) for (const t of p.tiles) {
+    const i = t.y * N + t.x; if (type[i] !== T_B && !mg[i]) continue;
+    for (const j of wholeTiles(i)) diamond(pxOf(j % N, (j / N) | 0), pyH(j % N, (j / N) | 0), 'rgba(255,107,87,.45)', '#ff8473');
   }
   if (p.kind === 'bld') {
     const b = BLD[tl.bld], ok = p.ok;
@@ -6331,6 +6590,31 @@ RoadR roadEval(vec2 q, uint rb, uint nk, uint zb, ivec2 tc){
     }
     R.track=smoothstep(.05,.0,abs(abs(tr)-.17))*(big?0.:1.);
     return R;
+  }
+  if(cnt>=3u && (rb&128u)!=0u){
+    /* persimpangan di jalan miring: pita diagonal tetap lurus, lengan lain hanya sampai garis tengah pita */
+    uint pm=fetchT(tc).b&15u, used=0u; float hD=big?.30:.27, kD=big?.05:.075;
+    float dA=9., dW=9.; vec2 cm[4]; vec2 cn[4]; int nl=0;
+    for(int k=0;k<4;k++){
+      if((pm&(1u<<uint(k)))==0u) continue;
+      float hx=k<2?1.:-1., vy=(k==0||k==2)?1.:-1.;
+      vec2 mh=vec2(hx>0.?1.:0.,.5), mv=vec2(.5,vy>0.?1.:0.), dd=normalize(mv-mh), nn=vec2(-dd.y,dd.x);
+      if(dot(C-mh,nn)>0.) nn=-nn;
+      float l=abs(dot(q-mh,nn)); dA=min(dA,l-hD); dW=min(dW,l-hD-kD);
+      cm[nl]=mh; cn[nl]=nn; nl++;
+      used|=(hx>0.?1u:2u)|(vy>0.?4u:8u);
+    }
+    for(int a=0;a<4;a++){
+      uint bit=1u<<uint(a);
+      if((rb&bit)==0u || (used&bit)!=0u) continue;
+      vec2 dir = a==0?vec2(1,0):(a==1?vec2(-1,0):(a==2?vec2(0,1):vec2(0,-1)));
+      float sa=dot(q-C,dir), lat=abs(dot(q-C,vec2(-dir.y,dir.x)));
+      float hw=mix(hwC,(a==0?wE:(a==1?wW:(a==2?wS:wN))),clamp(sa/.5,0.,1.));
+      float cut=-9.; for(int i=0;i<nl;i++) cut=max(cut,dot(q-cm[i],cn[i]));
+      dA=smin(dA,max(lat-hw,cut),.08); dW=smin(dW,max(lat-hw-.075,cut),.08);
+      if(((zb>>uint(a))&1u)==0u && (fetchT(tc+ivec2(dir)).r&128u)==0u && sa>.34 && sa<.43 && lat<hw-.03){ R.markA=max(R.markA,step(.5,fract((dot(q-C,vec2(-dir.y,dir.x))+.5)*7.))*.9); R.mark=wht; }
+    }
+    R.dA=dA; R.dW=dW; return R;
   }
   float dH=9., dV=9.;
   if(e==1u){ float t=clamp((q.x-.5)/.5,0.,1.); dH=min(dH,length(q-vec2(.5+t*.5,.5))-mix(hwC,wE,t)); }
@@ -6622,6 +6906,7 @@ GLR.tileAt = function (x, y, o, k) {
   if (t === T_ROAD) {
     const e = isRoad(x + 1, y) | 0, w = isRoad(x - 1, y) | 0, s = isRoad(x, y + 1) | 0, n = isRoad(x, y - 1) | 0;
     r = e | w << 1 | s << 2 | n << 3 | 16 | (lvl[i] ? 32 : 0) | (terr[i] === G_WATER ? 64 : 0) | (diagCode(x, y) ? 128 : 0);
+    b = diagMask(x, y);
     const nb = (xx, yy) => isRoad(xx, yy) ? (lvl[yy * N + xx] ? 1 : 2) : 0;
     g = nb(x + 1, y) | nb(x - 1, y) << 2 | nb(x, y + 1) << 4 | nb(x, y - 1) << 6;
     const ZB = (xx, yy) => isRoad(xx, yy) && (isRoad(xx + 1, yy) + isRoad(xx - 1, yy) + isRoad(xx, yy + 1) + isRoad(xx, yy - 1)) >= 3;
@@ -6650,7 +6935,7 @@ GLR.uploadTiles = function (full, cx, cy) {
     gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, N, N, gl.RGBA_INTEGER, gl.UNSIGNED_BYTE, this.tileData);
     this.hs = Float32Array.from(hgt); this.invalidate();
   } else {
-    const CS = this.cs, x0 = Math.max(0, cx * CS - 1), y0 = Math.max(0, cy * CS - 1), x1 = Math.min(N, cx * CS + CS + 1), y1 = Math.min(N, cy * CS + CS + 1), w = x1 - x0, h = y1 - y0;
+    const CS = this.cs, x0 = Math.max(0, cx * CS - 14), y0 = Math.max(0, cy * CS - 14), x1 = Math.min(N, cx * CS + CS + 14), y1 = Math.min(N, cy * CS + CS + 14), w = x1 - x0, h = y1 - y0;
     const buf = new Uint8Array(w * h * 4);
     let ax = 1e9, ay = 1e9, bx = -1, by = -1, cx0 = 1e9, cy0 = 1e9, cx1 = -1, cy1 = -1;
     /* tinggi tidak ada di tekstur petak, jadi dibandingkan terpisah (dipengaruhi sampai dua petak di sekitarnya) */
@@ -7185,7 +7470,7 @@ PT.stats = function (st) {
 PT.info = function () {
   let gpu = '';
   try { if (GLR.gl) { const x = GLR.gl.getExtension('WEBGL_debug_renderer_info'); gpu = String(GLR.gl.getParameter(x ? x.UNMASKED_RENDERER_WEBGL : GLR.gl.RENDERER)); } } catch (e) {}
-  return 'uji 48 · ' + (this.demo ? 'Kota ramai · ' : 'Kotaku · ') + 'Sprite ' + (SG.pref && GLR.on ? 'GPU' : 'Lama') + ' · ' + (GLR.on ? 'WebGL2 ' + ['', 'Rendah', 'Sedang', 'Tinggi'][GLR.pref] : 'Klasik') + ' · ' + cv.width + 'x' + cv.height + ' · peta ' + N + ' · zoom ' + (this.base.z * dpr / SSA).toFixed(2) + (gpu ? ' · ' + gpu : '');
+  return 'uji 52 · ' + (this.demo ? 'Kota ramai · ' : 'Kotaku · ') + 'Sprite ' + (SG.pref && GLR.on ? 'GPU' : 'Lama') + ' · ' + (GLR.on ? 'WebGL2 ' + ['', 'Rendah', 'Sedang', 'Tinggi'][GLR.pref] : 'Klasik') + ' · ' + cv.width + 'x' + cv.height + ' · peta ' + N + ' · zoom ' + (this.base.z * dpr / SSA).toFixed(2) + (gpu ? ' · ' + gpu : '');
 };
 PT.end = function (cancel) {
   if (!this.on) return;
@@ -7423,6 +7708,7 @@ function render(now, runSim) {
     ctx.globalCompositeOperation = 'source-over';
   }
   if (warnFar() && !photo && !PT.demo && !busMode) drawWarnGroups();
+  drawFireMarks();
   const wdt = Math.min(.1, Math.max(0, tms - wxLast)); wxLast = tms;
   if (PT.skip !== 'efek' && !busMode) drawRain(wdt);
   if (SG.used) SG.flush();
@@ -7693,6 +7979,7 @@ $('bbCats').addEventListener('click', e => { const b = e.target.closest('button'
 $('bullTop').addEventListener('click', () => { audioInit(); snd('tap'); $('lay').hidden = true; closeTray(); setTool(view.tool === 'bulldoze' ? 'hand' : 'bulldoze'); });
 $('bbClose').addEventListener('click', () => { snd('tap'); closeTray(); });
 $('lay').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; snd('tap'); S.overlay = b.dataset.o; dirty.save = true; for (const x of $('lay').children) x.classList.toggle('on', x === b); });
+$('fireBtn').addEventListener('click', () => { audioInit(); fireFocus(); });
 $('warnBtn').addEventListener('click', () => { snd('tap'); $('warn').hidden = !$('warn').hidden; });
 
 function row(k, v) { return '<div class="row"><span>' + k + '</span><b>' + v + '</b></div>'; }
@@ -7719,6 +8006,8 @@ function showInfo(i) {
     if (b.power) rows += row('Pasokan', b.power + ' MW');
     if (b.water) rows += row('Pasokan', b.water + ' unit air');
     if (b.cov) rows += row('Jangkauan', b.r + ' petak');
+    if (b.sch !== undefined) rows += row('Murid', (schN.get(org[i]) || 0) + ' / ' + b.cap);
+    if (perluJalan(b) && !adaJalan(org[i])) rows += row('Status', 'Tidak aktif: tidak ada jalan dalam 2 petak');
     if (fire[i]) rows += row('Status', 'Terbakar!');
   } else {
     title = ZONE_NAME[t] + (L ? ' tingkat ' + L : ' (belum dibangun)');
@@ -7729,7 +8018,7 @@ function showInfo(i) {
       level = L; lmax = t === T_I ? 3 : 4; sp = mg[i] ? bigSprite(t, L, vr[i]) : zoneSprite(t, L, vr[i]); if (sp !== EMPTY_SP && abandonAt.has(i)) sp = abandonSprite(sp);
       const pol = Math.round(Math.min(100, poll[i] / .9)), lv = Math.round(landv[i]);
       rows = row('Luas bangunan', nb + '×' + nb + ' petak') + row(t === T_R ? 'Kapasitas hunian' : 'Lowongan kerja', cap) + ibar('Nilai lahan', lv, lv) + ibar('Polusi', pol, pol + '%', pol >= 40);
-      rows += chips([['Polisi', cov.police[i]], ['Pemadam', cov.fire[i]], ['Klinik', cov.health[i]], ['Sekolah', cov.school[i]]]);
+      rows += chips([['Polisi', cov.police[i]], ['Pemadam', cov.fire[i]], ['Klinik', cov.health[i]]].concat(t === T_R ? [['SD', sch[0][i]], ['SMP', sch[1][i]], ['SMA', sch[2][i]]] : [['Sekolah', cov.school[i]]]));
       if (fire[i]) rows += row('Status', 'Terbakar!');
     }
   }
@@ -7740,6 +8029,13 @@ function showInfo(i) {
     box.appendChild(el('b', null, why.length ? 'Kenapa belum tumbuh?' : 'Siap tumbuh'));
     (why.length ? why : ['Syarat terpenuhi. Tinggal menunggu giliran, pertumbuhan berjalan acak tiap hari.']).forEach(w => box.appendChild(el('span', null, w)));
     infoEl.appendChild(box);
+  }
+  const fa = fireAnchor(i);
+  if (fireTilesOf(fa).length) {
+    const btn = el('button', 'cta firecall', fireCall.has(fa) ? 'Damkar sedang menuju ke sini' : 'Panggil Damkar');
+    btn.disabled = fireCall.has(fa);
+    btn.onclick = () => { callFire(fa); showInfo(i); };
+    infoEl.querySelector('.ihead').after(btn);
   }
   infoEl.querySelector('h3').textContent = title;
   infoEl.querySelector('small').textContent = 'Petak ' + x + ', ' + y;
@@ -7863,7 +8159,7 @@ function planLegend() {
     add('b', '', tl.n);
     if (!p) { add('span', '', rp(tl.cost) + '/petak · bukit dan jembatan lebih mahal'); add('span', '', 'Sentuh peta untuk titik awal'); }
     else {
-      add('span', '', 'Sentuh petak bernomor untuk membangun sampai situ');
+      add('span', '', 'Sentuh titik di garis untuk membangun sampai situ');
       const l1 = add('div', 'lgd', ''); l1.innerHTML = '<i style="background:#46eb6e"></i>Kas cukup &nbsp;<i style="background:#f4c430"></i>Kas kurang &nbsp;<i style="background:#4fb0ff"></i>Jembatan';
     }
     lg.hidden = false; $('plOk').hidden = true; return;
@@ -7923,7 +8219,8 @@ function planCommit() {
   if (p.kind === 'bld') {
     const r = placeBld(tl.bld, p.a[0], p.a[1]);
     if (r < 0) { toast(lastFail, 'bad'); snd('err'); planEval(); return; }
-    fxAdd(p.a[1] * N + p.a[0], 'build'); spent = r; n = 1; toast(BLD[tl.bld].n + ' dibangun. ' + rp(r), 'good');
+    fxAdd(p.a[1] * N + p.a[0], 'build'); spent = r; n = 1; { const q = BLD[tl.bld]; let jl = !perluJalan(q); for (let dy = 0; dy < q.h; dy++) for (let dx = 0; dx < q.w; dx++) if (!jl && roadsNear(p.a[1] * N + p.a[0] + dy * N + dx, 2, []).length) jl = true;
+      toast(jl ? q.n + ' dibangun. ' + rp(r) : q.n + ' belum aktif: tidak ada jalan dalam 2 petak', jl ? 'good' : 'bad'); }
   } else {
     for (const t of p.tiles) {
       if (t.s !== 0) continue;
@@ -8016,7 +8313,7 @@ function endPtr(e) {
   if (g.mode === 'pan') {
     if (photo) { if (!g.moved && e.type === 'pointerup') setPhoto(false); return; }
     if (busMode) { if (!g.moved && e.type === 'pointerup') busTap(g.sx, g.sy); }
-    else if (!g.moved && TOOLS[view.tool].mode === 'hand' && e.type === 'pointerup') { const t = screenToTile(g.sx, g.sy); if (inb(t[0], t[1])) { const ti = t[1] * N + t[0]; if (type[ti] === T_B && bid[ti] === BUS.term) { snd('tap'); if (busUI.card) busExit(); openTerminal(); return; } if (busCard(ti)) { snd('tap'); return; } if (busUI.card) busExit(); if (type[ti] === T_GRASS) { infoEl.hidden = true; view.sel = -1; } else { showInfo(ti); snd('tap'); } } }
+    else if (!g.moved && TOOLS[view.tool].mode === 'hand' && e.type === 'pointerup') { const t = screenToTile(g.sx, g.sy); if (inb(t[0], t[1])) { const fh = fireHit(g.sx, g.sy); if (fh >= 0) { snd('tap'); showInfo(fh); return; } const ti = t[1] * N + t[0]; if (type[ti] === T_B && bid[ti] === BUS.term && !fire[ti]) { snd('tap'); if (busUI.card) busExit(); openTerminal(); return; } if (busCard(ti)) { snd('tap'); return; } if (busUI.card) busExit(); if (type[ti] === T_GRASS) { infoEl.hidden = true; view.sel = -1; } else { showInfo(ti); snd('tap'); } } }
   } else if (g.mode === 'tap' && !g.moved && e.type === 'pointerup') planTap(screenToTile(g.sx, g.sy));
 }
 cv.addEventListener('pointerup', endPtr);
@@ -8242,51 +8539,68 @@ function menuBudget(b) {
 
 const CHC = { grid: 'rgba(43,38,35,.10)', ax: 'rgba(77,69,64,.85)', text: '#e5e2da', surf: '#ffffff', tipbg: '#2b2623' };
 function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))), f = v / p; return (f <= 1 ? 1 : f <= 2 ? 2 : f <= 4 ? 4 : f <= 6 ? 6 : f <= 8 ? 8 : 10) * p; }
+/* singgung kurva monoton: halus tetapi tidak pernah melewati nilai asli */
+function monoSlopes(P) {
+  const n = P.length, d = [], m = [];
+  for (let i = 0; i < n - 1; i++) d.push((P[i + 1][1] - P[i][1]) / (P[i + 1][0] - P[i][0]));
+  for (let i = 0; i < n; i++) { const a = d[i - 1], b = d[i]; m.push(a === undefined ? b : b === undefined ? a : a * b <= 0 ? 0 : 2 * a * b / (a + b)); }
+  return m;
+}
 function lineChart(parent, o) {
-  const card = el('div', 'card'); card.appendChild(el('h3', null, o.title));
-  const leg = el('div', 'legend'); const vals = [];
-  o.series.forEach(s => { const d = el('div', 'lg', '<i style="background:' + s.color + '"></i><span></span><b></b>'); d.children[1].textContent = s.name; leg.appendChild(d); vals.push(d.children[2]); });
+  const H = o.hist, n = H.length, last = n ? H[n - 1] : null, prev = n > 1 ? H[n - 2] : null;
+  const card = el('div', 'card lc'); card.appendChild(el('h3', null, o.title));
+  const head = el('div', 'lc-head');
+  o.series.forEach(s => {
+    const d = el('div', 'lc-v', '<span><i style="background:' + s.color + '"></i><u></u></span><b></b><em></em>'), q = d.querySelector('em');
+    d.querySelector('u').textContent = s.name; d.querySelector('b').textContent = last ? s.fmt(last[s.key]) : '-';
+    const dv = prev ? last[s.key] - prev[s.key] : 0;
+    if (Math.abs(dv) > 1e-9) { const t = s.fmt(Math.abs(dv)); if (/[1-9]/.test(t)) q.textContent = (dv > 0 ? '▲ ' : '▼ ') + t; }
+    head.appendChild(d);
+  });
   const cvs = document.createElement('canvas'); cvs.className = 'spark'; cvs.setAttribute('role', 'img'); cvs.setAttribute('aria-label', o.title);
-  card.appendChild(leg); card.appendChild(cvs); parent.appendChild(card);
-  const H = o.hist, n = H.length, g = cvs.getContext('2d');
-  const last = n ? H[n - 1] : null;
-  o.series.forEach((s, i) => { vals[i].textContent = last ? s.fmt(last[s.key]) : '-'; });
+  card.appendChild(head); card.appendChild(cvs); parent.appendChild(card);
+  const g = cvs.getContext('2d'), FONT = 'px "Plus Jakarta Sans",system-ui,sans-serif';
+  let geo = null;
   function draw(hi) {
-    const W = cvs.clientWidth || 320, Ht = cvs.clientHeight || 150, d = Math.min(window.devicePixelRatio || 1, 2);
+    const W = cvs.clientWidth || 320, Ht = cvs.clientHeight || 104, d = Math.min(window.devicePixelRatio || 1, 3);
     cvs.width = W * d; cvs.height = Ht * d; g.setTransform(d, 0, 0, d, 0, 0); g.clearRect(0, 0, W, Ht);
-    const pad = { l: o.padL || 44, r: 12, t: 10, b: 20 };
-    g.font = '600 10.5px "Plus Jakarta Sans",system-ui,sans-serif'; g.textBaseline = 'middle';
+    g.font = '600 9.5' + FONT; g.textBaseline = 'middle';
     if (n < 2) { g.fillStyle = CHC.ax; g.textAlign = 'center'; g.fillText('Data muncul setelah bulan pertama berjalan', W / 2, Ht / 2); return; }
     let mn = o.min, mx = o.max;
     if (mn === undefined || mx === undefined) {
       let lo = Infinity, hi2 = -Infinity;
       for (const s of o.series) for (const r of H) { lo = Math.min(lo, r[s.key]); hi2 = Math.max(hi2, r[s.key]); }
       mn = o.min !== undefined ? o.min : (o.zero ? Math.min(0, lo) : lo - (hi2 - lo) * .1);
-      mx = o.max !== undefined ? o.max : niceMax(Math.max(hi2, mn + 1));
+      mx = o.max !== undefined ? o.max : niceMax(Math.max(hi2, mn + 4));
       if (o.zero && mn < 0) mn = -niceMax(-mn);
     }
     if (mx - mn < 1e-9) mx = mn + 1;
-    const X = i => pad.l + (W - pad.l - pad.r) * (i / (n - 1)), Y = v => pad.t + (1 - (v - mn) / (mx - mn)) * (Ht - pad.t - pad.b);
-    g.strokeStyle = CHC.grid; g.lineWidth = 1; g.fillStyle = CHC.ax; g.textAlign = 'right';
-    for (let k = 0; k < 3; k++) { const v = mn + (mx - mn) * k / 2, y = Math.round(Y(v)) + .5; g.beginPath(); g.moveTo(pad.l, y); g.lineTo(W - pad.r, y); g.stroke(); g.fillText(o.yfmt(v), pad.l - 6, y); }
-    g.textAlign = 'left'; g.fillText('Bulan ' + Math.round(H[0].d / 30), pad.l, Ht - 6);
-    g.textAlign = 'right'; g.fillText('Bulan ' + Math.round(H[n - 1].d / 30), W - pad.r, Ht - 6);
+    const labs = [mx, (mx + mn) / 2, mn].map(v => o.yfmt(v)), l = Math.max(...labs.map(t => g.measureText(t).width)) + 8, r = 7, t = 7, bt = 15;
+    const X = i => l + (W - l - r) * (i / (n - 1)), Y = v => t + (1 - (v - mn) / (mx - mn)) * (Ht - t - bt);
+    geo = { l, r };
+    g.strokeStyle = 'rgba(43,38,35,.09)'; g.lineWidth = 1; g.fillStyle = CHC.ax; g.textAlign = 'left'; g.setLineDash([3, 4]);
+    labs.forEach((tx, k) => { const y = Math.round(Y(mx - (mx - mn) * k / 2)) + .5; g.beginPath(); g.moveTo(l, y); g.lineTo(W - r, y); g.stroke(); g.fillText(tx, 0, y); });
+    g.setLineDash([]);
+    g.fillText('Bulan ' + Math.round(H[0].d / 30), l, Ht - 5); g.textAlign = 'right'; g.fillText('Bulan ' + Math.round(H[n - 1].d / 30), W - r, Ht - 5);
+    const base = Y(clamp(0, mn, mx));
     for (const s of o.series) {
-      g.strokeStyle = s.color; g.lineWidth = 2; g.lineJoin = 'round'; g.lineCap = 'round'; g.beginPath();
-      H.forEach((r, i) => { const x = X(i), y = Y(r[s.key]); i ? g.lineTo(x, y) : g.moveTo(x, y); }); g.stroke();
-      const e = H[n - 1]; g.fillStyle = s.color; g.strokeStyle = CHC.surf; g.lineWidth = 2; g.beginPath(); g.arc(X(n - 1), Y(e[s.key]), 4, 0, TAU); g.fill(); g.stroke();
+      const P = H.map((p, i) => [X(i), Y(p[s.key])]), m = monoSlopes(P);
+      const path = () => { g.moveTo(P[0][0], P[0][1]); for (let i = 0; i < n - 1; i++) { const a = P[i], b = P[i + 1], h = (b[0] - a[0]) / 3; g.bezierCurveTo(a[0] + h, a[1] + m[i] * h, b[0] - h, b[1] - m[i + 1] * h, b[0], b[1]); } };
+      const gr = g.createLinearGradient(0, t, 0, Ht - bt); gr.addColorStop(0, s.color + '38'); gr.addColorStop(1, s.color + '00');
+      g.beginPath(); path(); g.lineTo(P[n - 1][0], base); g.lineTo(P[0][0], base); g.closePath(); g.fillStyle = gr; g.fill();
+      g.beginPath(); path(); g.strokeStyle = s.color; g.lineWidth = 2.2; g.lineJoin = 'round'; g.lineCap = 'round'; g.stroke();
     }
-    if (hi >= 0 && hi < n) {
-      const x = X(hi); g.strokeStyle = 'rgba(43,38,35,.35)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, pad.t); g.lineTo(x, Ht - pad.b); g.stroke();
-      for (const s of o.series) { g.fillStyle = s.color; g.strokeStyle = CHC.surf; g.lineWidth = 2; g.beginPath(); g.arc(x, Y(H[hi][s.key]), 4, 0, TAU); g.fill(); g.stroke(); }
-      const lines = ['Bulan ' + Math.round(H[hi].d / 30)].concat(o.series.map(s => s.name + ': ' + s.fmt(H[hi][s.key])));
-      g.font = '700 11px "Plus Jakarta Sans",system-ui,sans-serif'; g.textAlign = 'left';
-      const tw = Math.max(...lines.map(l => g.measureText(l).width)) + 16, th = lines.length * 15 + 8, bx = x + 10 + tw > W ? x - 10 - tw : x + 10, by = pad.t + 2;
-      g.fillStyle = CHC.tipbg; g.strokeStyle = 'rgba(255,255,255,.12)'; g.lineWidth = 1; g.beginPath(); g.roundRect ? g.roundRect(bx, by, tw, th, 6) : g.rect(bx, by, tw, th); g.fill(); g.stroke();
-      lines.forEach((l, i) => { g.fillStyle = i ? CHC.text : '#b9b0ab'; g.fillText(l, bx + 8, by + 12 + i * 15); });
-    }
+    const dot = (s, i) => { const x = X(i), y = Y(H[i][s.key]); g.fillStyle = s.color + '30'; g.beginPath(); g.arc(x, y, 6.5, 0, TAU); g.fill(); g.fillStyle = s.color; g.strokeStyle = '#fff'; g.lineWidth = 1.5; g.beginPath(); g.arc(x, y, 3.2, 0, TAU); g.fill(); g.stroke(); };
+    if (!(hi >= 0 && hi < n)) { o.series.forEach(s => dot(s, n - 1)); return; }
+    const x = X(hi); g.strokeStyle = 'rgba(43,38,35,.3)'; g.lineWidth = 1; g.beginPath(); g.moveTo(x, t); g.lineTo(x, Ht - bt); g.stroke();
+    o.series.forEach(s => dot(s, hi));
+    const lines = ['Bulan ' + Math.round(H[hi].d / 30)].concat(o.series.map(s => s.name + ': ' + s.fmt(H[hi][s.key])));
+    g.font = '700 10.5' + FONT; g.textAlign = 'left';
+    const tw = Math.max(...lines.map(v => g.measureText(v).width)) + 16, th = lines.length * 14 + 8, bx = x + 10 + tw > W ? x - 10 - tw : x + 10;
+    g.fillStyle = '#2b2623'; g.beginPath(); g.roundRect ? g.roundRect(bx, 4, tw, th, 8) : g.rect(bx, 4, tw, th); g.fill();
+    lines.forEach((v, i) => { g.fillStyle = i ? '#fff' : '#b9b0ab'; g.fillText(v, bx + 8, 15 + i * 14); });
   }
-  const pos = e => { const r = cvs.getBoundingClientRect(), x = e.clientX - r.left, pl = o.padL || 44; return clamp(Math.round((x - pl) / (r.width - pl - 12) * (n - 1)), 0, n - 1); };
+  const pos = e => { const r = cvs.getBoundingClientRect(), p = geo || { l: 30, r: 7 }; return clamp(Math.round((e.clientX - r.left - p.l) / (r.width - p.l - p.r) * (n - 1)), 0, n - 1); };
   cvs.addEventListener('pointermove', e => { if (n > 1) draw(pos(e)); });
   cvs.addEventListener('pointerdown', e => { if (n > 1) draw(pos(e)); });
   cvs.addEventListener('pointerleave', () => draw(-1));
@@ -8295,7 +8609,7 @@ function lineChart(parent, o) {
 }
 function menuEco(b) {
   const H = S.hist.map(r => Object.assign({ db: 0 }, r));
-  b.appendChild(el('div', 'small', 'Grafik diperbarui tiap bulan (30 hari). Sentuh dan geser pada grafik untuk melihat nilai.'));
+  b.appendChild(el('div', 'small', 'Diperbarui tiap bulan · geser pada grafik untuk melihat nilai.'));
   const money = v => rp(v), ppl = v => fmt(v), p0 = v => Math.round(v * 100) + '%';
   lineChart(b, { title: 'Kas dan utang kota', hist: H, series: [{ name: 'Kas', key: 'm', color: '#c98500', fmt: money }, { name: 'Utang', key: 'db', color: '#d55181', fmt: money }], yfmt: v => abbr(v), zero: true, padL: 50 });
   lineChart(b, { title: 'Pemasukan dan pengeluaran per bulan', hist: H, series: [{ name: 'Pemasukan', key: 'inc', color: '#199e70', fmt: money }, { name: 'Pengeluaran', key: 'exp', color: '#d95926', fmt: money }], yfmt: v => abbr(v), min: 0, padL: 50 });
@@ -8634,7 +8948,7 @@ function busCandidates(i) {
     if (t === T_B) {
       const o = org[j], b = BLD[bid[j]]; if (o < 0 || !b) continue;
       const v = vr[o] | 0, key = b.k, a = nmAdj(o % N, (o / N) | 0), size = b.w > 1 ? 1.25 : 1;
-      const f = key === 'sekolah' ? [a + ' Academy', 1] : key === 'klinik' ? [a + ' Medical Center', .95] : key === 'taman' ? [v & 1 ? 'Parkside District' : a + ' Gardens', .85]
+      const f = b.cov === 'school' || key === 'univ' ? [a + ' Academy', 1] : key === 'klinik' ? [a + ' Medical Center', .95] : key === 'taman' ? [v & 1 ? 'Parkside District' : a + ' Gardens', .85]
         : key === 'polisi' || key === 'pemadam' ? ['Civic Precinct', key === 'polisi' ? .82 : .74] : key === 'air' ? [a + ' Waterworks', .55]
         : key === 'pltd' || key === 'pltu' || key === 'plts' ? [dir + ' Energy Zone', .6] : [a + ' Quarter', .5];
       add(f[0], f[1] * size * jarak(d));
@@ -9048,7 +9362,7 @@ function drawHalte(i, x, y, lf) {
   }
 
 /* ===== BUS KOTA: mode halte, mode rute, kartu halte, panel ===== */
-const busUI = { sel: 0, cand: -1, move: 0, back: -1, card: 0, zone: null, zoneAt: -9, heat: null, heatKey: '' };
+const busUI = { sel: 0, cands: [], move: 0, back: -1, card: 0, zone: null, zoneAt: -9, heat: null, heatKey: '' };
 const busS2 = (wx, wy) => [(wx - cam.x) * cam.z + vw / 2, (wy - cam.y) * cam.z + vh / 2];
 const busTileW = i => { const x = i % N, y = (i / N) | 0; return [pxOf(x, y), pyOf(x, y) + TH / 2 - (type[i] === T_ROAD ? roadZ(x + .5, y + .5) : hgt[i]) * HU]; };
 function busChanged() { recalcTraffic(); computeStats(); dirty.maps = dirty.zones = dirty.save = true; busUI.heatKey = ''; updateHud(); }
@@ -9060,12 +9374,12 @@ function busBar(col, title, sub, acts) {
 }
 function busExit() {
   if (!busMode && !busUI.card) return;
-  busMode = null; busEdit = -1; busUI.sel = busUI.move = busUI.card = 0; busUI.cand = busUI.back = -1;
+  busMode = null; busEdit = -1; busUI.sel = busUI.move = busUI.card = 0; busUI.cands = []; busUI.back = -1;
   $('busBar').hidden = true; $('busDlg').hidden = true; document.body.classList.remove('busmode'); dirty.save = true;
 }
 function busEnter(mode) {
   closeMenu(); closeTray(); setTool('hand'); infoEl.hidden = true; view.sel = -1;
-  busMode = mode; busUI.card = 0; busUI.sel = busUI.move = 0; busUI.cand = -1; busUI.heatKey = ''; busUI.zone = null;
+  busMode = mode; busUI.card = 0; busUI.sel = busUI.move = 0; busUI.cands = []; busUI.heatKey = ''; busUI.zone = null;
   document.body.classList.add('busmode');
 }
 const busCovText = c => c[0] + ' hunian · ' + c[1] + ' toko · ' + c[2] + ' pabrik';
@@ -9076,14 +9390,16 @@ function busStartStops() { const back = busMode === 'route' ? busEdit : -1; busE
 function busSelect(id) { busStartStops(); busUI.sel = id; const s = busStop(id); if (s) { const p = busTileW(s.i); cam.x = p[0]; cam.y = p[1]; clampCam(); } busBarText(); }
 function busBarText() {
   if (busMode === 'stop') {
-    const done = { t: busUI.back >= 0 ? 'Kembali ke rute' : 'Selesai', main: busUI.cand < 0, fn: () => { const k = busUI.back; if (k >= 0 && busRoutes()[k]) busStartRoute(k); else { busExit(); openTerminal(); } } };
+    const done = { t: busUI.back >= 0 ? 'Kembali ke rute' : 'Selesai', main: !busUI.cands.length, fn: () => { const k = busUI.back; if (k >= 0 && busRoutes()[k]) busStartRoute(k); else { busExit(); openTerminal(); } } };
     const s = busStop(busUI.sel);
     if (busUI.move) return busBar(BUS.cols[12], 'Pindahkan halte', 'Ketuk jalan tujuan', [{ t: 'Batal', fn: () => { busUI.move = 0; busBarText(); } }]);
-    if (busUI.cand >= 0) {
-      const i = busUI.cand, nm = busNaming(i, 0, 0), c = busCovOf(i);
-      return busBar('#f4b942', nm.name, busCovText(c) + ' · ' + busNewShare(i) + ' bangunan belum terjangkau', [
-        { t: 'Batal', fn: () => { busUI.cand = -1; busUI.heatKey = ''; busBarText(); } },
-        { t: 'Bangun · ' + rp(BUS.halte), main: true, fn: () => busBuild(i) }]);
+    if (busUI.cands.length) {
+      const n = busUI.cands.length, ada = new Set(), baru = new Set();
+      for (const h of busStops()) busReach(h.i, j => ada.add(j));
+      for (const i of busUI.cands) busReach(i, j => { if (!ada.has(j)) baru.add(j); });
+      return busBar('#f4b942', n + ' halte dipilih', baru.size + ' bangunan baru terjangkau · ketuk lagi untuk batal', [
+        { t: 'Batal semua', fn: () => { busUI.cands = []; busUI.heatKey = ''; busBarText(); } },
+        { t: 'Bangun ' + n + ' · ' + rp(n * BUS.halte), main: true, fn: busBuild }]);
     }
     if (s) {
       const st = BR.stops.get(s.i), lines = st && st.routes.length ? st.routes.map(k => busCode(busRoutes()[k])).join(', ') : 'belum dipakai rute';
@@ -9123,12 +9439,26 @@ function busHint(b) {
 }
 /* tombol bongkar butuh dua ketukan */
 function busAsk(fn) { const b = [...$('busActs').children].find(x => x.textContent === 'Bongkar'); if (b && b.dataset.s !== '1') { b.dataset.s = '1'; b.textContent = 'Yakin?'; b.onclick = fn; return; } fn(); }
-function busBuild(i) {
-  if (busStops().length >= BUS.maxStop) { toast('Maksimal ' + BUS.maxStop + ' halte', 'bad'); snd('err'); return; }
-  if (S.money < BUS.halte) { toast('Kas tidak cukup untuk halte', 'bad'); snd('err'); return; }
-  const d = busData(), n = busNaming(i, 0, 0), id = ++d.seq;
-  S.money -= BUS.halte; d.stops.push({ id, i, name: n.name, base: n.base, custom: 0, alt: 0 });
-  busUI.cand = -1; busChanged(); busUI.sel = id; busBarText();
+function busBuild() {
+  const list = busUI.cands, n = list.length;
+  if (!n) return;
+  if (busStops().length + n > BUS.maxStop) { toast('Maksimal ' + BUS.maxStop + ' halte', 'bad'); snd('err'); return; }
+  if (S.money < n * BUS.halte) { toast('Kas tidak cukup untuk ' + n + ' halte', 'bad'); snd('err'); return; }
+  const d = busData();
+  for (const i of list) { const m = busNaming(i, 0, 0), id = ++d.seq; S.money -= BUS.halte; d.stops.push({ id, i, name: m.name, base: m.base, custom: 0, alt: 0 }); }
+  busUI.cands = []; busUI.sel = 0; busChanged(); busBarText(); toast(n + ' halte dibangun', 'good');
+}
+/* ketuk calon halte (atau petak di sebelahnya) membatalkannya, selain itu menambah calon */
+function busToggle(i, sx, sy) {
+  const c = busUI.cands, x = i % N, y = (i / N) | 0;
+  let k = c.findIndex(j => { const w = busTileW(j), p = busS2(w[0], w[1]); return Math.hypot(sx - p[0], sy - p[1] + 6) < 16; });
+  if (k < 0) k = c.findIndex(j => Math.abs(j % N - x) + Math.abs(((j / N) | 0) - y) <= 1);
+  if (k >= 0) { c.splice(k, 1); return true; }
+  if (type[i] !== T_ROAD) { toast('Halte harus di jalan', 'bad'); return false; }
+  if (busNear(i, 0)) { toast('Sudah ada halte di dekat sini', 'bad'); return false; }
+  if (busStops().length + c.length >= BUS.maxStop) { toast('Maksimal ' + BUS.maxStop + ' halte', 'bad'); return false; }
+  if (S.money < (c.length + 1) * BUS.halte) { toast('Kas hanya cukup untuk ' + c.length + ' halte', 'bad'); return false; }
+  c.push(i); return true;
 }
 function busRemove(id) {
   const d = busData(); d.stops = d.stops.filter(s => s.id !== id); for (const r of d.routes) r.stops = r.stops.filter(x => x !== id);
@@ -9159,9 +9489,8 @@ function busTap(sx, sy) {
       m.i = i; if (!m.custom) { const n = busNaming(i, m.id, 0); m.name = n.name; m.base = n.base; m.alt = 0; }
       busUI.move = 0; busUI.sel = m.id; snd('tap'); busChanged(); return busBarText();
     }
-    if (s) { busUI.sel = s.id; busUI.cand = -1; }
-    else if (type[i] === T_ROAD) { busUI.cand = i; busUI.sel = 0; }
-    else { toast('Halte harus di jalan', 'bad'); snd('err'); return; }
+    if (s && !busUI.cands.length) busUI.sel = s.id;
+    else { busUI.sel = 0; if (!busToggle(i, sx, sy)) { snd('err'); return; } }
     busUI.heatKey = ''; snd('tap'); return busBarText();
   }
 }
@@ -9182,7 +9511,7 @@ function busRenameOk() {
 }
 /* ---- gambar di dunia ---- */
 /* petak berwarna per jenis, dibuat sekali sebagai gambar bidang petak lalu diproyeksikan */
-const busHeatList = () => { const l = busStops().filter(s => s.id !== busUI.move).map(s => s.i); if (busUI.cand >= 0) l.push(busUI.cand); return l; };
+const busHeatList = () => { const l = busStops().filter(s => s.id !== busUI.move).map(s => s.i); l.push(...busUI.cands); return l; };
 const busMix = (hex, f) => { const n = parseInt(hex.slice(1), 16), m = (v, d) => Math.round(v + (d - v) * f); return 'rgb(' + m(n >> 16, 27) + ',' + m(n >> 8 & 255, 36) + ',' + m(n & 255, 48) + ')'; };
 /* petak berwarna per jenis; yang di luar jangkauan halte digelapkan agar area terlayani menyala */
 function busZoneImg() {
@@ -9268,19 +9597,20 @@ function busPins() {
     const st = BR.stops.get(s.i) || { routes: [] }, n = r ? r.stops.indexOf(s.id) : -1;
     items.push({ x: p[0], y: p[1], name: s.name, st, n, pri: s.id === busUI.sel ? 3 : n >= 0 ? 2 : st.routes.length > 1 ? 1 : 0 });
   }
-  if (busUI.cand >= 0) { const w = busTileW(busUI.cand), p = busS2(w[0], w[1]); items.push({ x: p[0], y: p[1], name: 'Calon halte', st: { routes: [] }, n: -1, pri: 4, cand: true }); }
+  busUI.cands.forEach((j, k) => { const w = busTileW(j), p = busS2(w[0], w[1]); items.push({ x: p[0], y: p[1], name: '', st: { routes: [] }, n: -1, pri: 4, cand: k + 1 }); });
   items.sort((a, b) => b.pri - a.pri);
   for (const it of items) {
-    const rs = it.st.routes, rad = it.n >= 0 ? 10 : 7;
+    const rs = it.st.routes, rad = it.n >= 0 || it.cand ? 10 : 7;
     ctx.beginPath(); ctx.ellipse(it.x, it.y + 1, rad, rad * .45, 0, 0, TAU); ctx.fillStyle = 'rgba(0,0,0,.28)'; ctx.fill();
     ctx.beginPath(); ctx.arc(it.x, it.y - 6, rad, 0, TAU); ctx.fillStyle = it.cand ? '#f4b942' : it.n >= 0 ? BUS.cols[r.col] : '#fff'; ctx.fill();
     if (rs.length && it.n < 0) rs.forEach((k, n) => { ctx.beginPath(); ctx.arc(it.x, it.y - 6, rad, n / rs.length * TAU - TAU / 4, (n + 1) / rs.length * TAU - TAU / 4); ctx.strokeStyle = BUS.cols[busRoutes()[k].col]; ctx.lineWidth = 3.5; ctx.stroke(); });
     else { ctx.beginPath(); ctx.arc(it.x, it.y - 6, rad, 0, TAU); ctx.strokeStyle = it.n >= 0 || it.cand ? '#fff' : '#66717f'; ctx.lineWidth = 2.5; ctx.stroke(); }
     if (it.pri === 3) { ctx.beginPath(); ctx.arc(it.x, it.y - 6, rad + 5 + Math.sin(tms * 5) * 1.5, 0, TAU); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke(); }
-    if (it.n >= 0) { ctx.fillStyle = '#fff'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.n + 1, it.x, it.y - 5.5); }
+    if (it.n >= 0 || it.cand) { ctx.fillStyle = it.cand ? '#1b1712' : '#fff'; ctx.font = '800 11px sans-serif'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(it.cand || it.n + 1, it.x, it.y - 5.5); }
   }
   const font = '700 11px sans-serif'; ctx.font = font;
   for (const it of items) {
+    if (!it.name) continue;
     const w = ctx.measureText(it.name).width + 14;
     for (const dy of [-27, 14]) {
       const bx = [it.x - w / 2, it.y + dy - 9, it.x + w / 2, it.y + dy + 9];
@@ -9857,7 +10187,7 @@ function pack() {
   return {
     v: 1, n: N, t: Date.now(), seed: S.seed,
     S: { name: S.name, day: S.day, money: S.money, tax: S.tax, maxPop: S.maxPop, popF: S.popF, happy: S.happy, edu: S.edu, crime: S.crime, seen: S.seen, hist: S.hist, totalBuilt: S.totalBuilt, speed: S.speed, sound: S.sound, grid: S.grid, overlay: S.overlay, weather: S.weather, loans: S.loans, pol: S.pol, bus: S.bus },
-    a: { type: u8ToB64(type), lvl: u8ToB64(lvl), bid: u8ToB64(bid), vr: u8ToB64(vr), terr: u8ToB64(terr), h: u8ToB64(hgt), fire: u8ToB64(fire), org: u8ToB64(new Uint8Array(org.buffer)), mg: u8ToB64(mg) }
+    a: { type: u8ToB64(type), lvl: u8ToB64(lvl), bid: u8ToB64(bid), vr: u8ToB64(vr), terr: u8ToB64(terr), h: u8ToB64(hgt), fire: u8ToB64(fire), org: u8ToB64(new Uint8Array(Int16Array.from(org).buffer)), mg: u8ToB64(mg) }
   };
 }
 function applySave(d) {
@@ -9869,12 +10199,22 @@ function applySave(d) {
   if (A.h) put(hgt, A.h); else hgt.fill(0);
   for (let i = 0; i < NN; i++) { if (hgt[i] > 2 || (terr[i] === G_WATER && type[i] !== T_ROAD) || i % N === N - 1 || ((i / N) | 0) === N - 1) hgt[i] = 0; }
   computeDepth(); tileCache.clear();
-  const o = b64ToU8(A.org); if (o.length === NN * 2) org.set(new Int16Array(o.buffer));
+  const o = b64ToU8(A.org); org.fill(-1); fireCall.clear(); fireGroupAt = -9;
+  if (o.length === NN * 2) { const u = new Uint16Array(o.buffer); for (let i = 0; i < NN; i++) if (type[i] === T_B) org[i] = u[i]; } /* dibaca tanpa tanda: simpanan lama ikut pulih */
   /* validasi: bangunan tanpa induk yang sah dibersihkan agar render tidak crash */
   for (let i = 0; i < NN; i++) {
     if (type[i] === T_B && (bid[i] < 1 || bid[i] >= BLD.length || org[i] < 0 || org[i] >= NN)) { type[i] = T_GRASS; bid[i] = 0; org[i] = -1; lvl[i] = 0; }
     if (type[i] > T_B) type[i] = T_GRASS;
   }
+  /* sisa bangunan besar yang pernah terbongkar sebagian (akibat bug lama) dibersihkan */
+  const rusak = [];
+  for (let i = 0; i < NN; i++) if (type[i] === T_B) {
+    const o = org[i], b = BLD[bid[i]], ox = o % N, oy = (o / N) | 0, x = i % N, y = (i / N) | 0;
+    let ok = x >= ox && x < ox + b.w && y >= oy && y < oy + b.h && ox + b.w <= N && oy + b.h <= N;
+    for (let dy = 0; dy < b.h && ok; dy++) for (let dx = 0; dx < b.w; dx++) { const j = o + dy * N + dx; if (type[j] !== T_B || bid[j] !== bid[i] || org[j] !== o) { ok = false; break; } }
+    if (!ok) rusak.push(i);
+  }
+  for (const i of rusak) { type[i] = T_GRASS; bid[i] = 0; org[i] = -1; lvl[i] = 0; fire[i] = 0; }
   const s = d.S;
   Object.assign(S, { seed: d.seed, name: s.name || 'Kota Nusa', day: s.day, money: s.money, tax: s.tax.slice(), maxPop: s.maxPop, popF: s.popF, happy: s.happy, edu: s.edu, crime: s.crime, seen: s.seen || {}, hist: s.hist || [], totalBuilt: s.totalBuilt || 0, speed: s.speed === undefined ? 1 : s.speed, sound: s.sound !== false, grid: !!s.grid, overlay: s.overlay || 'none', weather: s.weather || 'auto', loans: (s.loans || []).map(l => Object.assign({}, l)), pol: s.pol || {} });
   busExit(); BHM.enabled = false; BHM.cacheKey = ''; bhmRefreshButton(); S.bus = busClean(s.bus); busRun.length = 0; BR.seg.clear(); BR.sig = 0;
